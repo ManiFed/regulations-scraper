@@ -10,7 +10,7 @@ def run(options, args):
     db = models.Docket._get_db()
     new = 0
     
-    print 'Starting docket query...'
+    print('Starting docket query...')
 
     conditions = {}
     if options.agency:
@@ -26,7 +26,7 @@ def run(options, args):
             continue
         dockets[doc['docket_id']].add(doc['agency'])
 
-    for docket_id, agencies in dockets.iteritems():
+    for docket_id, agencies in dockets.items():
         if docket_id:
             agency = list(agencies)[0] if len(agencies) == 1 else sorted(agencies, key=lambda a: docket_id.startswith(a), reverse=True)[0]
             try:
@@ -37,7 +37,7 @@ def run(options, args):
                 # we already have this one
                 pass
     
-    total = len(dockets.keys())
-    print 'Iterated over %s dockets, of which %s were new.' % (total, new)
+    total = len(list(dockets.keys()))
+    print('Iterated over %s dockets, of which %s were new.' % (total, new))
     
     return {'total': total, 'new': new}

@@ -8,4 +8,4 @@ for docket in dockets:
         p = subprocess.Popen(["./run.py", 'rdg_parse_api', '-d', docket, '-A'])
         p.communicate()
     except:
-        print "failed %s" % docket
+        print("failed %s" % docket)

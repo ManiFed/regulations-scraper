@@ -9,7 +9,7 @@ import traceback
 import os
 import re
 import multiprocessing
-from Queue import Empty
+from queue import Empty
 from regs_models import *
 
 from oxtail.matching import match
@@ -79,19 +79,19 @@ def process_doc(doc):
 
 def process_worker(todo_queue):
     pid = os.getpid()
-    print '[%s] Worker started.' % pid
+    print('[%s] Worker started.' % pid)
     while True:
         try:
             doc = Doc._from_son(todo_queue.get())
         except Empty:
-            print '[%s] Processing complete.' % pid
+            print('[%s] Processing complete.' % pid)
             return
         
         try:
             doc_success = process_doc(doc)
-            print '[%s] Processing of doc %s succeeded.' % (pid, doc.id)
+            print('[%s] Processing of doc %s succeeded.' % (pid, doc.id))
         except:
-            print '[%s] Processing of doc %s failed.' % (pid, doc.id)
+            print('[%s] Processing of doc %s failed.' % (pid, doc.id))
             traceback.print_exc()
         
         todo_queue.task_done()
@@ -104,9 +104,9 @@ def run(options, args):
 
     # load trie from the mongo database
     import_start = time.time()
-    print '[%s] Loading trie...' % pid
+    print('[%s] Loading trie...' % pid)
     load_trie_from_mongo()
-    print '[%s] Loaded trie in %s seconds.' % (pid, time.time() - import_start)
+    print('[%s] Loaded trie in %s seconds.' % (pid, time.time() - import_start))
 
     query = {'deleted': False, 'scraped': 'yes', '$nor': [{'views.extracted': 'no'},{'attachments.views.extracted':'no'}]}
     if options.agency:
@@ -119,7 +119,7 @@ def run(options, args):
     cursor = Doc.objects(__raw__=query)
     
     run_start = time.time()
-    print '[%s] Starting analysis...' % pid
+    print('[%s] Starting analysis...' % pid)
 
     num_workers = options.multi
     
@@ -137,8 +137,8 @@ def run(options, args):
     todo_queue.join()
 
     for proc in processes:
-        print 'Terminating worker %s...' % proc.pid
+        print('Terminating worker %s...' % proc.pid)
         proc.terminate()
     
-    print '[%s] Completed analysis in %s seconds.' % (pid, time.time() - run_start)
+    print('[%s] Completed analysis in %s seconds.' % (pid, time.time() - run_start))
 

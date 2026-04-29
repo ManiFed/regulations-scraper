@@ -2,7 +2,7 @@ import re
 import csv
 from pymongo import Connection
 from BeautifulSoup import BeautifulSoup, Tag, NavigableString
-from clustering import NGramSpace, Clustering
+from .clustering import NGramSpace, Clustering
 
 
 DOCUMENT_URL = 'http://www.regulations.gov/#!documentDetail;D='

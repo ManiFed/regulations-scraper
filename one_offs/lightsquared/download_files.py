@@ -9,7 +9,7 @@ def run(options, args):
         metadata_path = args[0]
         out_path = args[1]
     else:
-        print "Specify files"
+        print("Specify files")
         sys.exit(0)
     
     input = json.load(open(metadata_path, 'r'))

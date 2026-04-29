@@ -1,5 +1,5 @@
 import re
-import urllib2, urllib3
+import urllib.request, urllib.error, urllib.parse, urllib3
 import json
 from regs_common.exceptions import DoesNotExist, RateLimitException
 from pytz import timezone
@@ -41,11 +41,11 @@ def ddg_request(url, cpool=None):
                 raise RateLimitException()
         return response
     else:
-        req = urllib2.Request(url, headers={'Accept': 'application/json,*/*'})
+        req = urllib.request.Request(url, headers={'Accept': 'application/json,*/*'})
         try:
-            response = urllib2.urlopen(req)
+            response = urllib.request.urlopen(req)
             return response
-        except urllib2.HTTPError as e:
+        except urllib.error.HTTPError as e:
             if e.code in RATE_CODES and 'rate' in e.read().lower():
                 raise RateLimitException()
             raise
@@ -56,11 +56,11 @@ def _v1_get_document(id, cpool=None):
         'D': id
     }
     
-    url = "http://regulations.gov/api/getdocument/v1.json?" + '&'.join(['%s=%s' % arg for arg in url_args.items()])
+    url = "http://regulations.gov/api/getdocument/v1.json?" + '&'.join(['%s=%s' % arg for arg in list(url_args.items())])
     if cpool:
         return cpool.urlopen("GET", url, preload_content=False)
     else:
-        return urllib2.urlopen(url)
+        return urllib.request.urlopen(url)
 
 def _v2_get_document(id, cpool=None):
     url_args = {
@@ -68,7 +68,7 @@ def _v2_get_document(id, cpool=None):
         'D': id
     }
     
-    url = "http://api.data.gov/regulations/v2/document.json?" + '&'.join(['%s=%s' % arg for arg in url_args.items()])
+    url = "http://api.data.gov/regulations/v2/document.json?" + '&'.join(['%s=%s' % arg for arg in list(url_args.items())])
     return ddg_request(url, cpool)
 
 def _v3_get_document(id, cpool=None):
@@ -77,7 +77,7 @@ def _v3_get_document(id, cpool=None):
         'documentId': id
     }
     
-    url = "http://api.data.gov/regulations/v3/document.json?" + '&'.join(['%s=%s' % arg for arg in url_args.items()])
+    url = "http://api.data.gov/regulations/v3/document.json?" + '&'.join(['%s=%s' % arg for arg in list(url_args.items())])
     return ddg_request(url, cpool)
 
 V2_FORMAT_PARSER = re.compile(r"http://www\.regulations\.gov/api/contentStreamer\?objectId=(?P<object_id>[0-9a-z]+)&disposition=attachment&contentType=(?P<type>[0-9a-z]+)")
@@ -108,7 +108,7 @@ def _v1_scrape_document(id, cpool=None):
     out = {
         # basic metadata
         'id': doc['documentId'],
-        'title': unicode(doc.get('title', '')),
+        'title': str(doc.get('title', '')),
         'agency': doc['agencyId'],
         'docket_id': doc['docketId'],
         'type': DOC_TYPES[doc['documentType']],
@@ -134,21 +134,21 @@ def _v1_scrape_document(id, cpool=None):
         'documentType' in doc['commentOn'] and doc['commentOn']['documentType']:
         out['comment_on'] = {
             'agency': doc['commentOn']['agencyId'],
-            'title': unicode(doc['commentOn']['title']),
+            'title': str(doc['commentOn']['title']),
             'type': DOC_TYPES[doc['commentOn']['documentType']],
             'fr_doc': doc['commentOn']['frDoc'],
             'document_id': doc['commentOn']['documentId']
         }
     
     if 'commentText' in doc and doc['commentText']:
-        out['abstract'] = unicode(doc['commentText'])
+        out['abstract'] = str(doc['commentText'])
     
     if 'attachments' in doc and doc['attachments']:
         attachments = []
         for attachment in listify(doc['attachments']['attachment']):
             attachment = Attachment(**{
-                'title': unicode(attachment.get('title', '')),
-                'abstract': unicode(attachment.get('abstract', '')),
+                'title': str(attachment.get('title', '')),
+                'abstract': str(attachment.get('abstract', '')),
                 'views': [_v1v2_make_view(format) for format in listify(attachment['fileFormats'])] if 'fileFormats' in attachment and attachment['fileFormats'] else []
             })
             if attachment.views:
@@ -174,7 +174,7 @@ def _v2v3_scrape_document(id, cpool=None):
     details = {}
     special = {}
     detail_template = set(['label', 'value'])
-    for key, contents in doc3.iteritems():
+    for key, contents in doc3.items():
         if type(contents) is dict and set(contents.keys()) == detail_template:
             if key in DOC_DETAILS_SPECIAL:
                 special[key] = contents['value']
@@ -205,7 +205,7 @@ def _v2v3_scrape_document(id, cpool=None):
     out = {
         # basic metadata
         'id': special['documentId'],
-        'title': unicode(special.get('title', '')),
+        'title': str(special.get('title', '')),
         'agency': special.get('agencyAcronym', ''),
         'docket_id': special.get('docketId', ''),
         'type': INCONSISTENT_DOC_TYPES[special['documentType']],
@@ -222,7 +222,7 @@ def _v2v3_scrape_document(id, cpool=None):
     out['fr_doc'] = out['type'] in set(('rule', 'proposed_rule', 'notice'))
 
     if 'comment' in special and special['comment']:
-        out['abstract'] = unicode(special['comment'])
+        out['abstract'] = str(special['comment'])
         
         # fake a view containing the contents of the comment field if there aren't any views, to deal with a behavior change in the RDGv3 API
         if not out['views']:
@@ -245,7 +245,7 @@ def _v2v3_scrape_document(id, cpool=None):
         'documentType' in doc3['commentOnDoc'] and doc3['commentOnDoc']['documentType']:
         out['comment_on'] = {
             'agency': doc3['commentOnDoc']['documentId'].split('-')[0],
-            'title': unicode(doc3['commentOnDoc']['title']),
+            'title': str(doc3['commentOnDoc']['title']),
             'type': INCONSISTENT_DOC_TYPES[doc3['commentOnDoc']['documentType']],
             'document_id': doc3['commentOnDoc']['documentId']
         }
@@ -255,8 +255,8 @@ def _v2v3_scrape_document(id, cpool=None):
         attachments = []
         for attachment in doc3['attachments']:
             attachment = Attachment(**{
-                'title': unicode(attachment.get('title', '')),
-                'abstract': unicode(attachment.get('abstract', '')),
+                'title': str(attachment.get('title', '')),
+                'abstract': str(attachment.get('abstract', '')),
                 'views': [_v3_make_view(format) for format in attachment['fileFormats']] if 'fileFormats' in attachment and attachment['fileFormats'] else []
             })
             if attachment.views:
@@ -281,11 +281,11 @@ def _v1_get_docket(id, cpool=None):
         'D': id
     }
     
-    url = "http://regulations.gov/api/getdocket/v1.json?" + '&'.join(['%s=%s' % arg for arg in url_args.items()])
+    url = "http://regulations.gov/api/getdocket/v1.json?" + '&'.join(['%s=%s' % arg for arg in list(url_args.items())])
     if cpool:
         return cpool.urlopen("GET", url, preload_content=False)
     else:
-        return urllib2.urlopen(url)
+        return urllib.request.urlopen(url)
 
 def _v3_get_docket(id, cpool=None):
     url_args = {
@@ -293,7 +293,7 @@ def _v3_get_docket(id, cpool=None):
         'docketId': id
     }
     
-    url = "http://api.data.gov/regulations/v3/docket.json?" + '&'.join(['%s=%s' % arg for arg in url_args.items()])
+    url = "http://api.data.gov/regulations/v3/docket.json?" + '&'.join(['%s=%s' % arg for arg in list(url_args.items())])
     return ddg_request(url, cpool)
 
 def _v1_scrape_docket(id, cpool=None):
@@ -307,7 +307,7 @@ def _v1_scrape_docket(id, cpool=None):
     out = {
         'id': docket['docketId'],
         'agency': docket['agencyAcronym'],
-        'title': unicode(docket['title']),
+        'title': str(docket['title']),
         
         # details
         'details': dict(
@@ -325,7 +325,7 @@ def _v1_scrape_docket(id, cpool=None):
         out['year'] = int(year_match.groups()[0])
     else:
         out['year'] = None
-        print 'Couldn\'t determine a date for docket %s' % id
+        print('Couldn\'t determine a date for docket %s' % id)
     
     return Docket(**out)
 
@@ -341,7 +341,7 @@ def _v3_scrape_docket(id, cpool=None):
     details = {}
     special = {}
     detail_template = set(['label', 'value'])
-    for key, contents in docket.iteritems():
+    for key, contents in docket.items():
         if type(contents) is dict and set(contents.keys()) == detail_template:
             if key in DOCKET_DETAILS_SPECIAL:
                 special[key] = contents['value']
@@ -352,7 +352,7 @@ def _v3_scrape_docket(id, cpool=None):
     out = {
         'id': docket['docketId'],
         'agency': docket.get('agencyAcronym', ''),
-        'title': unicode(docket['title']),
+        'title': str(docket['title']),
         
         # details
         'details': details,
@@ -368,7 +368,7 @@ def _v3_scrape_docket(id, cpool=None):
         out['year'] = int(year_match.groups()[0])
     else:
         out['year'] = None
-        print 'Couldn\'t determine a date for docket %s' % id
+        print('Couldn\'t determine a date for docket %s' % id)
     
     return Docket(**out)
 

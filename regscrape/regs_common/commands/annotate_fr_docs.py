@@ -6,7 +6,7 @@ from regs_common.exceptions import *
 from regs_models import *
 from optparse import OptionParser
 
-import json, urllib, urllib2, os, re, datetime
+import json, urllib.request, urllib.parse, urllib.error, urllib.request, urllib.error, urllib.parse, os, re, datetime
 
 from pyquery import PyQuery as pq
 import dateutil.parser
@@ -32,7 +32,7 @@ def fr_citation_from_view(view):
     header_lines = [(i, m.groups()[0]) for i, m in enumerate(header_match) if m]
 
     # now, for each, the page number will come either on the preceding or following line depending whether it's a left or right page
-    number_match = {i: filter(bool, [NUMBER.match(lines[n].replace('*', '').strip()) for n in (i - 1, i + 1)]) for i, l in header_lines}
+    number_match = {i: list(filter(bool, [NUMBER.match(lines[n].replace('*', '').strip()) for n in (i - 1, i + 1)])) for i, l in header_lines}
 
     header_lines_n = [(i, l, number_match[i][0].groups()[0]) for i, l in header_lines if number_match[i]]
 
@@ -72,7 +72,7 @@ def guess_fr_num(doc):
         query['conditions[publication_date][lte]'] = (doc.details['Date_Posted'] + THREE_MONTHS).strftime("%m/%d/%Y")
 
     # do search
-    results = json.load(urllib2.urlopen("https://www.federalregister.gov/api/v1/articles?" + urllib.urlencode(query)))
+    results = json.load(urllib.request.urlopen("https://www.federalregister.gov/api/v1/articles?" + urllib.parse.urlencode(query)))
     if results['count']:
         # first annotate each with its title's distance to the real title, how far in time it is from the real time
         for result in results['results']:
@@ -100,13 +100,13 @@ def fr_num_from_cite(fr_cite, title):
     query = {'conditions[term]': fr_cite.encode('utf8')}
 
     # do search -- has to be by HTML because there doesn't seem to be a way to do citation searches via the API
-    page = pq(url="https://www.federalregister.gov/articles/search?" + urllib.urlencode(query))
+    page = pq(url="https://www.federalregister.gov/articles/search?" + urllib.parse.urlencode(query))
     links = page('.matching_citation_document h4 a')
 
     if not links:
         return None
 
-    items = [(link.attr('href'), link.text()) for link in links.items()]
+    items = [(link.attr('href'), link.text()) for link in list(links.items())]
 
     # we order only by name because all results are on the same page and will therefore be from the same date
     sorted_items = sorted(items, key=lambda l: levenshtein_ratio(l[1], title), reverse=True)
@@ -131,30 +131,30 @@ def run(options, args):
         fr_cite = None
 
         if 'Federal_Register_Number' in doc.details:
-            print doc.id, 'FR num', doc.details['Federal_Register_Number'].encode('utf8')
+            print(doc.id, 'FR num', doc.details['Federal_Register_Number'].encode('utf8'))
             frn += 1
 
             # try fetching now; maybe we're done, but we can always try one of the other tactics if this doesn't work
             fr_num = doc.details['Federal_Register_Number'].encode('utf8')
             try:
-                doc.annotations['fr_data'] = json.load(urllib2.urlopen("https://www.federalregister.gov/api/v1/articles/" + fr_num))
+                doc.annotations['fr_data'] = json.load(urllib.request.urlopen("https://www.federalregister.gov/api/v1/articles/" + fr_num))
                 doc.save()
-                print 'Succeeded with %s via FR number' % doc.id
+                print('Succeeded with %s via FR number' % doc.id)
                 continue
             except:
                 fr_num = None
 
         if 'Federal_Register_Citation' in doc.details:
-            print doc.id, 'FR cite', doc.details['Federal_Register_Citation'].encode('utf8')
+            print(doc.id, 'FR cite', doc.details['Federal_Register_Citation'].encode('utf8'))
             frc += 1
             fr_cite = doc.details['Federal_Register_Citation'].encode('utf8')
             fr_num = fr_num_from_cite(fr_cite, doc.title)
             if fr_num:
                 # try again
                 try:
-                    doc.annotations['fr_data'] = json.load(urllib2.urlopen("https://www.federalregister.gov/api/v1/articles/" + fr_num))
+                    doc.annotations['fr_data'] = json.load(urllib.request.urlopen("https://www.federalregister.gov/api/v1/articles/" + fr_num))
                     doc.save()
-                    print 'Succeeded with %s via FR citation' % doc.id
+                    print('Succeeded with %s via FR citation' % doc.id)
                     continue
                 except:
                     fr_cite = None
@@ -176,16 +176,16 @@ def run(options, args):
                 fr_cite = fr_citation_from_view(views[0])
 
             if fr_cite:
-                print doc.id, 'FR cite (by PDF)', fr_cite
+                print(doc.id, 'FR cite (by PDF)', fr_cite)
                 frc += 1
 
                 fr_num = fr_num_from_cite(fr_cite, doc.title)
                 if fr_num:
                     # try again
                     try:
-                        doc.annotations['fr_data'] = json.load(urllib2.urlopen("https://www.federalregister.gov/api/v1/articles/" + fr_num))
+                        doc.annotations['fr_data'] = json.load(urllib.request.urlopen("https://www.federalregister.gov/api/v1/articles/" + fr_num))
                         doc.save()
-                        print 'Succeeded with %s via FR citation (PDF)' % doc.id
+                        print('Succeeded with %s via FR citation (PDF)' % doc.id)
                         continue
                     except:
                         fr_cite = None
@@ -199,10 +199,10 @@ def run(options, args):
                 if fr_num:
                     # try again
                     try:
-                        doc.annotations['fr_data'] = json.load(urllib2.urlopen("https://www.federalregister.gov/api/v1/articles/" + fr_num))
+                        doc.annotations['fr_data'] = json.load(urllib.request.urlopen("https://www.federalregister.gov/api/v1/articles/" + fr_num))
                         doc.save()
                         g += 1
-                        print 'Succeeded with %s via title guessing' % doc.id
+                        print('Succeeded with %s via title guessing' % doc.id)
                         continue
                     except:
                         fr_cite = None
@@ -212,6 +212,6 @@ def run(options, args):
             # we failed :/
             doc.annotations['fr_data'] = None
             doc.save()
-            print doc.id, 'No dice'
+            print(doc.id, 'No dice')
             nd += 1
-    print frn, frc, g, nd
+    print(frn, frc, g, nd)

@@ -1,9 +1,9 @@
 
 import unittest
 
-from ngrams import Sequencer, NGramSpace, overlap, jaccard
-from clustering import Clustering, SymmetricMatrix, PriorityQueue
-from db import extract_comment
+from .ngrams import Sequencer, NGramSpace, overlap, jaccard
+from .clustering import Clustering, SymmetricMatrix, PriorityQueue
+from .db import extract_comment
 
 
 # for use in interactive tests
@@ -27,25 +27,25 @@ class TestHeap(unittest.TestCase):
     def test_heap(self):
         h = PriorityQueue(3)
         
-        self.assertEqual([], h.values())
+        self.assertEqual([], list(h.values()))
         
         h.insert('apple', 1)
         
-        self.assertEqual(['apple'], h.values())
+        self.assertEqual(['apple'], list(h.values()))
 
         h.insert('banana', 0)
         h.insert('coconut', 2)
         
-        self.assertEqual(['banana', 'apple', 'coconut'], h.values())
+        self.assertEqual(['banana', 'apple', 'coconut'], list(h.values()))
         
         h.insert('pear', 1)
         
-        self.assertEqual(['banana', 'apple', 'pear'], h.values())
+        self.assertEqual(['banana', 'apple', 'pear'], list(h.values()))
 
         h.insert('mango', -1)
         h.insert('pineapple', 2)
         
-        self.assertEqual(['mango', 'banana', 'apple'], h.values())
+        self.assertEqual(['mango', 'banana', 'apple'], list(h.values()))
 
 
 class TestSymmetricMatrix(unittest.TestCase):
@@ -224,7 +224,7 @@ class TestClustering(unittest.TestCase):
         docs = [ngrams.parse(raw) for raw in test_docs]
         c = Clustering(docs)    
 
-        c.pp_distance(range(0, len(test_docs)))
+        c.pp_distance(list(range(0, len(test_docs))))
         
         self.assertEqual([1], c.closest_neighbors([0], 1))
         self.assertEqual([1, 2], c.closest_neighbors([0], 2))

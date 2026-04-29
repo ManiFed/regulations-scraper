@@ -1,10 +1,11 @@
 import sys
 import os
-import cPickle
+import pickle
 import csv
 
-from clustering import *
-from cftc import CFTCDocument
+from .clustering import *
+from .cftc import CFTCDocument
+from functools import reduce
 #from db import RegsDocument
 
 
@@ -20,16 +21,16 @@ def cluster_loop(clustering, docs):
         (seed, _) = clustering.min_link()
 
         if seed is None:
-            print "All elements in single cluster."
+            print("All elements in single cluster.")
             break
         if seed == previous_seed:
-            print "Done clustering."
+            print("Done clustering.")
             break
         previous_seed = seed
         
-        print "\n%s\n" % ('=' * 80)
-        print "Initial document:\n"
-        print docs[seed]     
+        print("\n%s\n" % ('=' * 80))
+        print("Initial document:\n")
+        print(docs[seed])     
         
         exponential_loop(clustering, seed, docs)
         
@@ -42,10 +43,10 @@ def exponential_loop(clustering, seed, docs):
     while True:
         potential_reps = clustering.closest_neighbors(current_cluster, step_size)
         if not potential_reps:
-            print "Nothing left to add to cluster."
+            print("Nothing left to add to cluster.")
             break
         
-        potential_cluster = list(set(reduce(lambda x, y: x + y, map(clustering.get_cluster, potential_reps))))
+        potential_cluster = list(set(reduce(lambda x, y: x + y, list(map(clustering.get_cluster, potential_reps)))))
         potential_cluster.sort()
         combined_stats = clustering.stats(current_cluster + potential_cluster)
         
@@ -56,15 +57,15 @@ def exponential_loop(clustering, seed, docs):
 #            print "*** Average distance increased too much. Stopping clustering automatically. ***"
 #            break        
         
-        print "\n%s\n" % ('-' * 80)
-        print "Sample doc to cluster:"
-        print docs[potential_reps[-1]]
-        print ""
-        print "Existing cluster\t%s" % format_stats(len(current_cluster), current_stats)
-        print "Combined cluster\t%s" % format_stats(len(current_cluster) + len(potential_cluster), combined_stats)
+        print("\n%s\n" % ('-' * 80))
+        print("Sample doc to cluster:")
+        print(docs[potential_reps[-1]])
+        print("")
+        print("Existing cluster\t%s" % format_stats(len(current_cluster), current_stats))
+        print("Combined cluster\t%s" % format_stats(len(current_cluster) + len(potential_cluster), combined_stats))
     
         while True:
-            choice = raw_input("Cluster? [Y/n] ").lower()
+            choice = input("Cluster? [Y/n] ").lower()
             if choice in ('', 'y', 'n'):
                 break
 
@@ -86,7 +87,7 @@ def dump_to_csv(clustering, docs, filename):
     writer = csv.writer(open(filename, 'w'))
     writer.writerow(['cluster number', 'document number'] + docs[0].get_output_headers())
     
-    clusters = [c for c in clustering.get_clusters().values() if len(c) > 1]
+    clusters = [c for c in list(clustering.get_clusters().values()) if len(c) > 1]
     clusters.sort(key=len, reverse=True)
     
     for i in range(0, len(clusters)):
@@ -97,16 +98,16 @@ def dump_to_csv(clustering, docs, filename):
     
 
 def main(filename):
-    print "Reading existing clustering from %s..." % filename 
-    (clustering, docs) = cPickle.load(open(filename, 'rb'))
+    print("Reading existing clustering from %s..." % filename) 
+    (clustering, docs) = pickle.load(open(filename, 'rb'))
     
     try:
         cluster_loop(clustering, docs)
     except KeyboardInterrupt:
         pass
     
-    print "\nWriting clustering to %s..." % filename
-    cPickle.dump((clustering, docs), open(filename, 'wb'), cPickle.HIGHEST_PROTOCOL)
+    print("\nWriting clustering to %s..." % filename)
+    pickle.dump((clustering, docs), open(filename, 'wb'), pickle.HIGHEST_PROTOCOL)
     
     dump_to_csv(clustering, docs, filename + '.csv')
     

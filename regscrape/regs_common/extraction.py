@@ -61,24 +61,24 @@ def _get_extractor(status_func, verbose, filename, filetype=None, record=None):
                         extractor.__str__(),
                         ' %s' % reason if reason else ''
                     )
-                    if verbose: print error_message
+                    if verbose: print(error_message)
                     continue
                 except ChildTimeout as failure:
                     error_message = 'Failed extracting from %s using %s due to timeout' % (
                         filename,
                         extractor.__str__()
                     )
-                    if verbose: print error_message
+                    if verbose: print(error_message)
                     continue
                 
                 success = True
-                text = unicode(remove_control_chars(output), 'utf-8', 'ignore')
+                text = str(remove_control_chars(output), 'utf-8', 'ignore')
                 used_ocr = getattr(extractor, 'ocr', False)
                 output_type = getattr(extractor, 'output_type', 'text')
-                if verbose: print 'Extracted text from %s using %s' % (
+                if verbose: print('Extracted text from %s using %s' % (
                     filename,
                     extractor.__str__()
-                )
+                ))
                 
                 break
 
@@ -117,7 +117,7 @@ def bulk_extract(extract_iterable, status_func=None, verbose=False):
 
 def mp_bulk_extract(extract_iterable, status_func=None, verbose=False):
     import multiprocessing
-    from Queue import Empty
+    from queue import Empty
 
     num_workers = getattr(settings, 'EXTRACTORS', multiprocessing.cpu_count())
     todo_queue = multiprocessing.JoinableQueue(num_workers * 3)

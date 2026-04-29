@@ -1,4 +1,4 @@
-import urllib2, urllib3
+import urllib.request, urllib.error, urllib.parse, urllib3
 import subprocess
 from gevent.pool import Pool
 from gevent import Timeout
@@ -19,7 +19,7 @@ def pump(input, output, chunk_size):
     return size
 
 def download(url, output_file, post_data=None, headers=None):
-    transfer = urllib2.urlopen(urllib2.Request(url, post_data, headers if headers else {}), timeout=10) if type(url) in (unicode, str) else url
+    transfer = urllib.request.urlopen(urllib.request.Request(url, post_data, headers if headers else {}), timeout=10) if type(url) in (str, str) else url
     
     out = open(output_file, 'wb')
     size = pump(transfer, out, 16 * 1024)
@@ -36,7 +36,7 @@ def download_wget(url, output_file):
         error_match = re.match('.*ERROR (\d{3}): (.*)', out[0].strip().replace('\n', ' '))
         if error_match:
             error_groups = error_match.groups()
-            raise urllib2.HTTPError(url, error_groups[0], error_groups[1], {}, None)
+            raise urllib.error.HTTPError(url, error_groups[0], error_groups[1], {}, None)
     raise Exception("Something went wrong with the download.")
 
 # pooled and timed-out versions of the transfer code
@@ -59,7 +59,7 @@ def tpump(input, output, chunk_size):
 def download_pooled(url, output_file):
     transfer = CPOOL.urlopen("GET", url, timeout=10, preload_content=False)
     if transfer.status != 200:
-        raise urllib2.HTTPError(url, transfer.status, transfer.reason, transfer.headers, None)
+        raise urllib.error.HTTPError(url, transfer.status, transfer.reason, transfer.headers, None)
 
     out = open(output_file, 'wb')
     size = tpump(transfer, out, 16 * 1024)
@@ -69,8 +69,8 @@ def download_pooled(url, output_file):
 
 def _get_downloader(status_func, download_func, retries, verbose, min_size, url, filename, record=None):
     def download_file():
-        for try_num in xrange(retries):
-            if verbose: print 'Downloading %s (try #%d, downloader %s)...' % (url, try_num, hash(greenlet.getcurrent()))
+        for try_num in range(retries):
+            if verbose: print('Downloading %s (try #%d, downloader %s)...' % (url, try_num, hash(greenlet.getcurrent())))
             
             download_succeeded = False
             download_message = None
@@ -80,29 +80,29 @@ def _get_downloader(status_func, download_func, retries, verbose, min_size, url,
                 size = download_func(url, filename)
                 download_succeeded = True
                 elapsed = datetime.datetime.now() - start
-            except urllib2.HTTPError as e:
-                if verbose: print 'Download of %s failed due to error %s.' % (url, e.code)
+            except urllib.error.HTTPError as e:
+                if verbose: print('Download of %s failed due to error %s.' % (url, e.code))
                 download_message = e.code
                 
                 if int(e.code) == 429:
-                    if verbose: print 'Error occurred due to rate limiting; waiting 10 minutes.'
+                    if verbose: print('Error occurred due to rate limiting; waiting 10 minutes.')
                     time.sleep(600)
             except Timeout as e:
-                if verbose: print 'Download of %s timed out.' % url
+                if verbose: print('Download of %s timed out.' % url)
             except:
                 exc = sys.exc_info()
-                if verbose: print traceback.print_tb(exc[2])
+                if verbose: print(traceback.print_tb(exc[2]))
             
             if download_succeeded:
                 if size >= min_size:
                     # print status
                     ksize = int(round(size/1024.0))
-                    if verbose: print 'Downloaded %s to %s: %sk in %s seconds (%sk/sec)' % (url, filename, ksize, elapsed.seconds, round(float(ksize)/elapsed.seconds * 10)/10 if elapsed.seconds > 0 else '--')
+                    if verbose: print('Downloaded %s to %s: %sk in %s seconds (%sk/sec)' % (url, filename, ksize, elapsed.seconds, round(float(ksize)/elapsed.seconds * 10)/10 if elapsed.seconds > 0 else '--'))
                     break
                 else:
                     download_succeeded = False
                     download_message = "Resulting file was smaller than the minimum file size."
-                    if verbose: print download_message
+                    if verbose: print(download_message)
         
         status_func(
             (download_succeeded, download_message),

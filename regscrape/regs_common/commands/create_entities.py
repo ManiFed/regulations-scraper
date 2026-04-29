@@ -12,11 +12,11 @@ def run(options, args):
 
     # if we're updating
     if options.update:
-        print "Preparing to update existing entities; retrieving current entity list..."
+        print("Preparing to update existing entities; retrieving current entity list...")
         current = set((e.id for e in Entity.objects()))
-        print "Entities retrieved."
+        print("Entities retrieved.")
     else:
-        print "Constructing new entity list."
+        print("Constructing new entity list.")
 
     # grab a dictionary
     word_file = getattr(settings, 'WORD_FILE', '/usr/share/dict/words')
@@ -50,14 +50,14 @@ def run(options, args):
         if options.update and record['id'] in current:
             Entity.objects(id=record['id']) \
                   .update(safe_update=True, set__td_type=record['td_type'], set__td_name=record['td_name'], set__aliases=record['aliases'], set__filtered_aliases=record['filtered_aliases'])
-            print "Updated %s as existing record %s" % (record['aliases'][0], record['id'])
+            print("Updated %s as existing record %s" % (record['aliases'][0], record['id']))
             current.remove(record['id'])
         else:
             db_entity = Entity(**record)
             db_entity.save()
-            print "Saved %s as new record %s" % (record['aliases'][0], record['id'])
+            print("Saved %s as new record %s" % (record['aliases'][0], record['id']))
 
     if options.update:
-        print "Deleting %s no-longer-existing records..." % len(current)
+        print("Deleting %s no-longer-existing records..." % len(current))
         db = Entity._get_db()
         db.entities.remove({'_id': {'$in': list(current)}})

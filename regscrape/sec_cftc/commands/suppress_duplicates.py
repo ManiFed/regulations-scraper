@@ -28,7 +28,7 @@ def run():
                 frn = "-".join(frnp[:-1] + [frnp[-1].lstrip('0')])
             records[doc.source][frn] = doc
 
-    overlap = records['sec_cftc'].viewkeys() & records['regulations.gov'].viewkeys()
+    overlap = records['sec_cftc'].keys() & records['regulations.gov'].keys()
     for frid in overlap:
         winner = records['sec_cftc'][frid]
         loser = records['regulations.gov'][frid]
@@ -54,4 +54,4 @@ def run():
         except:
             pass
 
-        print '%s suppresses %s' % (winner.id, loser.id)
+        print('%s suppresses %s' % (winner.id, loser.id))

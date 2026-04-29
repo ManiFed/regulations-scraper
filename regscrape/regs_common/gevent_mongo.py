@@ -69,7 +69,7 @@ class Mongo(object):
 	    # use your own config library
             cls._instance = object.__new__(cls)
             cls._instance.queue = Queue(size)
-            for x in xrange(size):
+            for x in range(size):
                 try:
 		    # use your own config library
                     cls._instance.queue.put(

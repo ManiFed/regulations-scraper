@@ -21,7 +21,7 @@ def run():
             else:
                 ctitle = docket.id
             
-            print "For docket %s, proposing title: %s" % (docket.id, ctitle)
+            print("For docket %s, proposing title: %s" % (docket.id, ctitle))
             
             docket.title = ctitle
         

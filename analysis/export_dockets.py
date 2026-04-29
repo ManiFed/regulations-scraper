@@ -17,12 +17,12 @@ DOCKET_CSV_FIELDS = ['docket_id', 'title', 'agency', 'year']
 
 def filter_for_postgres(v):
     if v is None:
-        return '\N'
+        return r'\N'
     
     if isinstance(v, datetime):
         return str(v)
     
-    return unicode(v).encode('utf8').replace("\.", ".")
+    return str(v).encode('utf8').replace("\.", ".")
 
 if __name__ == '__main__':
     # set up options
@@ -42,9 +42,9 @@ if __name__ == '__main__':
     cursor = Connection(host=host)[dbname].dockets.find(DOCKETS_QUERY)
     
     run_start = time.time()
-    print '[%s] Starting export...' % pid
+    print('[%s] Starting export...' % pid)
     
     for row in cursor:
         writer.writerow([filter_for_postgres(row[field]) for field in DOCKET_MONGO_FIELDS])
     
-    print '[%s] Completed export in %s seconds.' % (pid, time.time() - run_start)
+    print('[%s] Completed export in %s seconds.' % (pid, time.time() - run_start))

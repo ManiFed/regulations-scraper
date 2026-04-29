@@ -6,7 +6,7 @@ arg_parser.add_option("-d", "--delete", dest="delete", action="store_true", defa
 arg_parser.add_option("-c", "--create", dest="create", action="store_true", default=False, help="Create the search index.")
 
 from regs_models import *
-import urllib2, json, os
+import urllib.request, urllib.error, urllib.parse, json, os
 import rawes
 
 def run(options, args):
@@ -17,15 +17,15 @@ def run(options, args):
 
     if options.delete:
         index.delete()
-        print "Index deleted."
+        print("Index deleted.")
 
     if options.create:
         mapping_file = os.path.join(os.path.abspath(os.path.dirname(regs_common.__file__)), "data", "es_mapping.json")
         mapping_data = json.load(open(mapping_file))
         index.put(data={'mappings': mapping_data})
-        print "Index created."
+        print("Index created.")
 
     stats = es._stats.get()
-    print json.dumps(stats, indent=4)
+    print(json.dumps(stats, indent=4))
 
     return stats

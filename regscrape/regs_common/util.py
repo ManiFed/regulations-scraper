@@ -2,8 +2,8 @@ import time
 import settings
 from pymongo import Connection
 import os
-from gevent_mongo import Mongo
-import urllib2
+from .gevent_mongo import Mongo
+import urllib.request, urllib.error, urllib.parse
 import subprocess
 import re
 import hashlib, crockford
@@ -22,7 +22,7 @@ def bootstrap_settings():
 def listify(item):
     if not item:
         return []
-    if type(item) in (str, unicode, dict):
+    if type(item) in (str, str, dict):
         return [item]
     return list(item)
 

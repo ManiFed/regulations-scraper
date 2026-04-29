@@ -1,6 +1,6 @@
 GEVENT = False
 
-import urllib2, urlparse, re, json, os, sys
+import urllib.request, urllib.error, urllib.parse, urllib.parse, re, json, os, sys
 from pyquery import PyQuery as pq
 from lxml import etree
 from collections import OrderedDict, defaultdict
@@ -11,7 +11,7 @@ from regs_common.util import crockford_hash
 parser = etree.HTMLParser()
 
 def fix_spaces(text):
-    return re.sub(u"[\s\xa0]+", " ", text)
+    return re.sub("[\s\xa0]+", " ", text)
 
 def check_date(date):
     assert re.match("^\d+/\d+/\d+$", date), "expected date of form MM/DD/YYYY"
@@ -64,13 +64,13 @@ def expand_comment_link(url, domain="comments.cftc.gov"):
         return "http://%s/PublicComments/%s" % (domain, url)
 
 def parse_current_listing(year):
-    page_data = urllib2.urlopen(year['url']).read()
+    page_data = urllib.request.urlopen(year['url']).read()
     page = pq(etree.fromstring(page_data, parser))
 
     docs = []
 
     # iterate over fr doc groups
-    for row in page('.row .column-item').items():
+    for row in list(page('.row .column-item').items()):
         top_level = row.children()
         doctype = row.find('p span[id*=ReleaseType]').text().strip()
 
@@ -80,7 +80,7 @@ def parse_current_listing(year):
         assert len(main_link) == 1, "found more than one main link"
         
         paras = []
-        for possible_title in main_link.parent().nextAll('p').items():
+        for possible_title in list(main_link.parent().nextAll('p').items()):
             pt = possible_title.text().strip()
             if pt:
                 paras.append(pt)
@@ -129,7 +129,7 @@ def parse_current_listing(year):
         see_also = row.find('div[style*=border]')
         if len(see_also):
             doc['details']['See also'] = []
-        for sa_row in see_also.items():
+        for sa_row in list(see_also.items()):
             sa_link = sa_row.find('a[id*=ReleaseLink]')
             assert len(sa_link) == 1, "expected one release link; found %s" % len(sa_link)
 
@@ -162,13 +162,13 @@ def parse_current_listing(year):
     return docs
 
 def parse_old_listing(year):
-    page_data = urllib2.urlopen(year['url']).read()
+    page_data = urllib.request.urlopen(year['url']).read()
     page = pq(etree.fromstring(page_data, parser))
 
     docs = []
 
     # iterate over fr doc groups
-    for row in page('.row .column-item').items():
+    for row in list(page('.row .column-item').items()):
         links = row.find('a[href]')
         assert len(links) in (1, 2), "Unexpected number of links: %s" % len(links)
 
@@ -249,12 +249,12 @@ def parse_ancient_listing(year):
     page_url = year['url']
     docs = []
     while True:
-        page_data = urllib2.urlopen(page_url).read()
+        page_data = urllib.request.urlopen(page_url).read()
         page = pq(etree.fromstring(page_data, parser))
 
         groups = []
         group = []
-        for table in page('table').items():
+        for table in list(page('table').items()):
             divider = table.find('font[color*="#808000"]')
             if len(divider) and re.match(r".*-{10,}.*", divider.text()):
                 if group:
@@ -267,7 +267,7 @@ def parse_ancient_listing(year):
             cells = pq([g[0] for g in group]).find('td')
 
             doc = {
-                'title': fix_spaces(" ".join([item.text() for item in cells.find('b font').items()])),
+                'title': fix_spaces(" ".join([item.text() for item in list(cells.find('b font').items())])),
                 'id': cells.eq(0).text().strip().replace("--", "-"),
                 'details': {},
                 'file_info': [],
@@ -303,7 +303,7 @@ def parse_ancient_listing(year):
                         doc['details']['Extended Comment Due Date'] = next_text
                     elif text == "LINK TO FILE:":
                         doc['file_info'].append({
-                            'url': urlparse.urljoin(page_url, cells.eq(i + 1).find('a').attr('href')),
+                            'url': urllib.parse.urljoin(page_url, cells.eq(i + 1).find('a').attr('href')),
                             'id': "AS-%s" % doc['id'],
                             'strategy': 'ancient',
                             'title': doc['title']
@@ -312,9 +312,9 @@ def parse_ancient_listing(year):
             docs.append(doc)
 
         # grab the 'next' link
-        next_link = [a for a in page('a[href*=report]').items() if 'Next' in a.text()]
+        next_link = [a for a in list(page('a[href*=report]').items()) if 'Next' in a.text()]
         if next_link:
-            page_url = urlparse.urljoin(page_url, next_link[0].attr('href'))
+            page_url = urllib.parse.urljoin(page_url, next_link[0].attr('href'))
         else:
             break
 
@@ -322,12 +322,12 @@ def parse_ancient_listing(year):
 
 def get_year_urls(current_only=False):
     # start by grabbing the current ones
-    overview = urllib2.urlopen("http://comments.cftc.gov/PublicComments/ReleasesWithComments.aspx?Type=ListAll").read()
+    overview = urllib.request.urlopen("http://comments.cftc.gov/PublicComments/ReleasesWithComments.aspx?Type=ListAll").read()
     opage = pq(etree.fromstring(overview, parser))
     
     years = []
 
-    for link in opage('.bc-press-search[id*=Years] a').items():
+    for link in list(opage('.bc-press-search[id*=Years] a').items()):
         if "Year=" in link.attr('href'):
             record = {
                 'year': int(link.text()),
@@ -364,7 +364,7 @@ def run():
     files = defaultdict(dict)
 
     for year in get_year_urls(current_only=False):
-        print "Parsing %s with strategy %s" % (year['year'], year['strategy'])
+        print("Parsing %s with strategy %s" % (year['year'], year['strategy']))
         docs = globals()['parse_%s_listing' % year['strategy']](year)
         fr_docs += docs
 
@@ -372,7 +372,7 @@ def run():
             for dfile in doc['file_info']:
                 files[dfile['id']].update(dfile)
 
-    print "Retrieved info on %s key documents and %s dockets." % (len(fr_docs), len(files))
+    print("Retrieved info on %s key documents and %s dockets." % (len(fr_docs), len(files)))
 
     
     for data, filename in ((fr_docs, "cftc_fr_docs.json"), (files, "cftc_dockets.json")):

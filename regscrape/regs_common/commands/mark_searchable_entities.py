@@ -3,7 +3,7 @@ GEVENT = False
 def run():
     from regs_models import Entity
 
-    print "Updating entity search index..."
+    print("Updating entity search index...")
 
     # mark the ones that should be searchable but aren't as searchable
     Entity.objects(__raw__={
@@ -21,4 +21,4 @@ def run():
         'searchable': True
     }).update(set__searchable=False, multi=True)
 
-    print "Update complete."
+    print("Update complete.")
