@@ -156,7 +156,7 @@ def mapfn(key, document):
 
     ### COLLECTION: entities ###
     entities = set(docket_info['text_entities'].keys())
-    entities.update(docket_info['submitter_entities'].keys())
+    entities.update(list(docket_info['submitter_entities'].keys()))
 
     for entity in entities:
         text_count = docket_info['text_entities'].get(entity, 0)
@@ -238,19 +238,19 @@ def reducefn(key, documents):
             out['count'] += value['count']
             out['expanded_comment_count'] += value.get('expanded_comment_count', 0)
             
-            for doc_type, count in value['type_breakdown'].iteritems():
+            for doc_type, count in value['type_breakdown'].items():
                 out['type_breakdown'][doc_type] += count
             
             for doc_type in ['fr_docs', 'supporting_material', 'other']:
                 out['doc_info'][doc_type].extend(value['doc_info'][doc_type])
             
-            for week, count in tf_dict(value['weeks']).iteritems():
+            for week, count in tf_dict(value['weeks']).items():
                 out['weeks'][week] += count
 
-            for entity, count in value['text_entities'].iteritems():
+            for entity, count in value['text_entities'].items():
                 out['text_entities'][entity] += count
 
-            for entity, count in value['submitter_entities'].iteritems():
+            for entity, count in value['submitter_entities'].items():
                 out['submitter_entities'][entity] += count
 
             out['date_range'][0] = min_date(out['date_range'][0], value['date_range'][0])
@@ -260,7 +260,7 @@ def reducefn(key, documents):
         out['doc_info']['supporting_material'] = sorted(out['doc_info']['supporting_material'], key=lambda x: x['date'], reverse=True)[:3]
         out['doc_info']['other'] = sorted(out['doc_info']['other'], key=lambda x: x['date'], reverse=True)[:3]
 
-        out['weeks'] = sorted(out['weeks'].items(), key=lambda x: x[0][0] if x[0] else datetime.date.min.isoformat())
+        out['weeks'] = sorted(list(out['weeks'].items()), key=lambda x: x[0][0] if x[0] else datetime.date.min.isoformat())
         return out
 
     ### COLLECTION: agencies ###
@@ -281,22 +281,22 @@ def reducefn(key, documents):
             out['count'] += value['count']
             out['expanded_comment_count'] += value.get('expanded_comment_count', 0)
             
-            for doc_type, count in value['type_breakdown'].iteritems():
+            for doc_type, count in value['type_breakdown'].items():
                 out['type_breakdown'][doc_type] += count
                         
-            for month, count in tf_dict(value['months']).iteritems():
+            for month, count in tf_dict(value['months']).items():
                 out['months'][month] += count
 
-            for entity, count in value['text_entities'].iteritems():
+            for entity, count in value['text_entities'].items():
                 out['text_entities'][entity] += count
 
-            for entity, count in value['submitter_entities'].iteritems():
+            for entity, count in value['submitter_entities'].items():
                 out['submitter_entities'][entity] += count
 
             out['date_range'][0] = min_date(out['date_range'][0], value['date_range'][0])
             out['date_range'][1] = max_date(out['date_range'][1], value['date_range'][1])
 
-        out['months'] = sorted(out['months'].items(), key=lambda x: x[0] if x[0] else datetime.date.min.isoformat())
+        out['months'] = sorted(list(out['months'].items()), key=lambda x: x[0] if x[0] else datetime.date.min.isoformat())
         return out
 
     ### COLLECTION: docs ###
@@ -317,13 +317,13 @@ def reducefn(key, documents):
             out['count'] += value['count']
             out['expanded_comment_count'] += value.get('expanded_comment_count', 0)
             
-            for week, count in tf_dict(value['weeks']).iteritems():
+            for week, count in tf_dict(value['weeks']).items():
                 out['weeks'][week] += count
 
-            for entity, count in value['text_entities'].iteritems():
+            for entity, count in value['text_entities'].items():
                 out['text_entities'][entity] += count
 
-            for entity, count in value['submitter_entities'].iteritems():
+            for entity, count in value['submitter_entities'].items():
                 out['submitter_entities'][entity] += count
 
             out['recent_comments'].extend(value['recent_comments'])
@@ -332,7 +332,7 @@ def reducefn(key, documents):
             out['date_range'][1] = max_date(out['date_range'][1], value['date_range'][1])
 
         out['recent_comments'] = sorted(out['recent_comments'], key=lambda x: x['date'], reverse=True)[:5]
-        out['weeks'] = sorted(out['weeks'].items(), key=lambda x: x[0][0] if x[0] else datetime.date.min.isoformat())
+        out['weeks'] = sorted(list(out['weeks'].items()), key=lambda x: x[0][0] if x[0] else datetime.date.min.isoformat())
         return out
 
     ### COLLECTION: entities ###
@@ -359,19 +359,19 @@ def reducefn(key, documents):
         for value in documents:
             for mention_type in ['text_mentions', 'submitter_mentions']:
                 out[mention_type]['count'] += value[mention_type]['count']
-                for agency, count in value[mention_type]['agencies'].iteritems():
+                for agency, count in value[mention_type]['agencies'].items():
                     if value[mention_type]['agencies'][agency]:
                         out[mention_type]['agencies'][agency] += value[mention_type]['agencies'][agency]
-                for docket, count in value[mention_type]['dockets'].iteritems():
+                for docket, count in value[mention_type]['dockets'].items():
                     if value[mention_type]['dockets'][docket]:
                         out[mention_type]['dockets'][docket] += value[mention_type]['dockets'][docket]
                 months_dict = tf_dict(value[mention_type]['months'])
-                for month, count in months_dict.iteritems():
+                for month, count in months_dict.items():
                     if months_dict[month]:
                         out[mention_type]['months'][month] += months_dict[month]
-                for agency, agency_months in value[mention_type]['agencies_by_month'].items():
+                for agency, agency_months in list(value[mention_type]['agencies_by_month'].items()):
                     agency_months_dict = tf_dict(value[mention_type]['agencies_by_month'][agency])
-                    for month, count in agency_months_dict.iteritems():
+                    for month, count in agency_months_dict.items():
                         if agency_months_dict[month]:
                             out[mention_type]['agencies_by_month'][agency][month] += agency_months_dict[month]
                 out[mention_type]['date_range'][0] = min_date(out[mention_type]['date_range'][0], value[mention_type]['date_range'][0])
@@ -380,9 +380,9 @@ def reducefn(key, documents):
             out['submitter_mentions']['recent_comments'].extend(value['submitter_mentions']['recent_comments'])
 
         for mention_type in ['text_mentions', 'submitter_mentions']:
-            out[mention_type]['months'] = sorted(out[mention_type]['months'].items(), key=lambda x: x[0] if x[0] else datetime.date.min.isoformat())
-            for agency in out[mention_type]['agencies_by_month'].keys():
-                out[mention_type]['agencies_by_month'][agency] = sorted(out[mention_type]['agencies_by_month'][agency].items(), key=lambda x: x[0] if x[0] else datetime.date.min.isoformat())
+            out[mention_type]['months'] = sorted(list(out[mention_type]['months'].items()), key=lambda x: x[0] if x[0] else datetime.date.min.isoformat())
+            for agency in list(out[mention_type]['agencies_by_month'].keys()):
+                out[mention_type]['agencies_by_month'][agency] = sorted(list(out[mention_type]['agencies_by_month'][agency].items()), key=lambda x: x[0] if x[0] else datetime.date.min.isoformat())
             # hack to make this defaultdict picklable
             out[mention_type]['agencies_by_month'] = tf_dict(out[mention_type]['agencies_by_month'])
 
@@ -406,7 +406,7 @@ def run_aggregates(options):
 
     import os, mincemeat, datetime
     db_file = options.resume_db if options.resume_db else '/tmp/test_%s.db' % os.getpid()
-    print "Using file %s..." % db_file
+    print("Using file %s..." % db_file)
     s = mincemeat.BatchSqliteServer(db_file, 1000, resume=bool(options.resume_db))
     s.mapfn = mapfn
     s.reducefn = reducefn
@@ -418,10 +418,10 @@ def run_aggregates(options):
     if options.process_all:
         if options.pretend:
             for key, value in results:
-                print key, value
-            print 'Results printed.'
+                print(key, value)
+            print('Results printed.')
         else:
-            print 'Writing results'
+            print('Writing results')
             for key, value in results:
                 collection = key[0]
                 _id = key[1]
@@ -441,13 +441,13 @@ def run_aggregates(options):
                         safe=True
                     )
                 except bson.errors.InvalidDocument:
-                    print 'invalid'
-                    print value
+                    print('invalid')
+                    print(value)
                     raise
-            print 'Results written.'
+            print('Results written.')
 
             # since we've done everything, we know anything we haven't touched no longer has relevant stats
-            print 'Deleting stats on entries that weren\'t updated.'
+            print('Deleting stats on entries that weren\'t updated.')
             for collection in ['dockets', 'docs', 'agencies', 'entities']:
                 db[collection].update(
                     {
@@ -463,7 +463,7 @@ def run_aggregates(options):
                     safe=True,
                     multi=True
                 )
-            print 'Stale stats deleted.'
+            print('Stale stats deleted.')
     else:
         for key, value in results:
             collection = key[0]
@@ -478,7 +478,7 @@ def run_aggregates(options):
                 stats = value
 
             if options.pretend:
-                print key, stats
+                print(key, stats)
             else:
                 stats['stats_last_updated'] = stats_last_updated
                 try:
@@ -493,14 +493,14 @@ def run_aggregates(options):
                         safe=True
                     )
                 except bson.errors.InvalidDocument:
-                    print 'invalid'
-                    print stats
+                    print('invalid')
+                    print(stats)
                     raise
         if options.pretend:
-            print 'Incorporated results printed.'
+            print('Incorporated results printed.')
         else:
-            print 'Results incorporated.'
+            print('Results incorporated.')
     
     # clean up
-    print "Deleting %s." % db_file
+    print("Deleting %s." % db_file)
     os.unlink(db_file)

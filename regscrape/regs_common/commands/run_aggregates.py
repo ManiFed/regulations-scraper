@@ -18,7 +18,7 @@ def run_client():
     import socket
     import os
 
-    print "[%s] Starting worker" % os.getpid()
+    print("[%s] Starting worker" % os.getpid())
     while True:
         time.sleep(2)
         try:
@@ -28,13 +28,13 @@ def run_client():
             return
         except socket.error as v:
             if v.errno == 54:
-                print "[%s] Caught a socket error 54; resetting worker" % os.getpid()
+                print("[%s] Caught a socket error 54; resetting worker" % os.getpid())
             else:
-                print "[%s] Caught a socket error %s; giving up" % (os.getpid(), v.errno)
+                print("[%s] Caught a socket error %s; giving up" % (os.getpid(), v.errno))
                 return
 
 def run(options, args):
-    print 'Running aggregates...'
+    print('Running aggregates...')
 
     num_workers = options.multi
 
@@ -49,6 +49,6 @@ def run(options, args):
 
     pool.terminate()
 
-    print "Aggregates complete."
+    print("Aggregates complete.")
     
     return {'success': True}

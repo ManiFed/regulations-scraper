@@ -1,4 +1,4 @@
-import json, re, urlparse
+import json, re, urllib.parse
 from dateutil.parser import parse as parse_date
 import datetime
 
@@ -122,7 +122,7 @@ def fr_doc_record_to_model(record, agency):
     doc.source = 'sec_cftc'
     doc.scraped = 'yes'
 
-    doc.details = {k.replace(" ", "_").replace(".", ""): v for k, v in record.get("details", {}).iteritems()}
+    doc.details = {k.replace(" ", "_").replace(".", ""): v for k, v in record.get("details", {}).items()}
     if record.get('date', None) and record['date'].strip():
         parsed_date = parse_date(record['date'].strip())
         if parsed_date > nineteen_hundred:
@@ -182,7 +182,7 @@ def comment_record_to_model(record, agency, docket_id):
     else:
         doc.scraped = 'yes'
     
-    doc.details = {k.replace(" ", "_"): v for k, v in record.get("details", {}).iteritems()}
+    doc.details = {k.replace(" ", "_"): v for k, v in record.get("details", {}).items()}
     if record.get('date', None) and record['date'].strip():
         try:
             parsed_date = parse_date(record['date'].strip())
@@ -238,7 +238,7 @@ def run(options, args):
             if 'doctype' not in doc:
                 doc['doctype'] = 'Federal Register Release'
 
-            print "Processing FR doc %s in %s..." % (doc['id'].encode('utf8'), agency) 
+            print("Processing FR doc %s in %s..." % (doc['id'].encode('utf8'), agency)) 
             dc = fr_doc_record_to_model(doc, agency)
             for identifier in (doc['id'], dc.details.get('Federal_Register_Number', None), dc.details.get('Federal_Register_Citation', None)):
                 if identifier:
@@ -254,7 +254,7 @@ def run(options, args):
 
         # now load docket files one by one and deal with docket records and comments
         all_comments = []
-        for record in dockets.itervalues():
+        for record in dockets.values():
             json_file = os.path.join(docket_dir, "%s.json" % record['id'])
             
             file_exists = os.path.exists(json_file)
@@ -262,7 +262,7 @@ def run(options, args):
             if file_exists:
                 full_record = json.load(open(json_file))
 
-            print "Processing docket %s in %s..." % (record['id'], agency) 
+            print("Processing docket %s in %s..." % (record['id'], agency)) 
             
             dkt = docket_record_to_model(full_record if file_exists else record, agency)
             all_dockets[dkt.id] = dkt
@@ -282,7 +282,7 @@ def run(options, args):
                 if 'id' not in comment_record and 'url' in comment_record:
                     comment_record['id'] = crockford_hash(comment_record['url'])
 
-                print "Processing comment %s in %s..." % (comment_record['id'], dkt.id) 
+                print("Processing comment %s in %s..." % (comment_record['id'], dkt.id)) 
                 cmt = comment_record_to_model(comment_record, agency, dkt.details['Parent'] if 'Parent' in dkt.details else dkt.id)
                 
                 if comment_record.get('release', None):
@@ -295,7 +295,7 @@ def run(options, args):
 
                 all_comments.append(cmt)
 
-        print len(all_dockets), len(all_fr_docs), len(all_comments)
+        print(len(all_dockets), len(all_fr_docs), len(all_comments))
 
         # make sure we have docket records for all dockets that have documents in them
         for docket_id in dockets_seen:
@@ -303,15 +303,15 @@ def run(options, args):
                 simple_dkt = docket_record_from_id(docket_id, agency)
                 dockets_for_saving[docket_id] = simple_dkt
         
-        for dkt in dockets_for_saving.itervalues():
+        for dkt in dockets_for_saving.values():
             try:
-                print "Attempting to save docket %s..." % dkt.id
+                print("Attempting to save docket %s..." % dkt.id)
                 dkt.save(force_insert=True)
-                print "Docket %s saved." % dkt.id
+                print("Docket %s saved." % dkt.id)
             except NotUniqueError:
-                print "Docket %s already exists." % dkt.id
+                print("Docket %s already exists." % dkt.id)
                 if options.update:
-                    print "Fetching docket %s for update..." % dkt.id
+                    print("Fetching docket %s for update..." % dkt.id)
 
                     # fetch the current one
                     current = Docket.objects.get(id=dkt.id)
@@ -330,13 +330,13 @@ def run(options, args):
         for doc_set in (all_fr_docs, all_comments):
             for doc_obj in doc_set:
                 try:
-                    print "Attempting to save document %s..." % doc_obj.id
+                    print("Attempting to save document %s..." % doc_obj.id)
                     doc_obj.save(force_insert=True)
-                    print "Document %s saved." % doc_obj.id
+                    print("Document %s saved." % doc_obj.id)
                 except NotUniqueError:
-                    print "Document %s already exists." % doc_obj.id
+                    print("Document %s already exists." % doc_obj.id)
                     if options.update:
-                        print "Fetching document %s for update..." % doc_obj.id
+                        print("Fetching document %s for update..." % doc_obj.id)
 
                         # fetch the current one
                         current = Doc.objects.get(id=doc_obj.id)

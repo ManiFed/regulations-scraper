@@ -4,7 +4,7 @@ arg_parser.add_option("-a", "--agency", dest="agency", action="store", type="str
 arg_parser.add_option("-d", "--docket", dest="docket", action="store", type="string", default=None, help="Specify a docket to which to limit the dump.")
 
 def run(options, args):
-    import urllib2, httplib
+    import urllib.request, urllib.error, urllib.parse, http.client
     import settings
     import os, time, sys
     from regsdotgov.search import search, parsed_search
@@ -41,23 +41,23 @@ def run(options, args):
             try:
                 current_str = (position / increment) + 1
                 total_str = '?' if total == 1 else (total / increment) + 1
-                print "Downloading page %s of %s..." % (current_str, total_str)
+                print("Downloading page %s of %s..." % (current_str, total_str))
                 download(
                     search(increment, position, **search_args),
                     os.path.join(settings.DUMP_DIR, 'dump_%s_%s.json' % (id_string, str(position).zfill(num_digits))),
                 )
                 stats['downloaded'] += 1
                 break
-            except (urllib2.HTTPError, httplib.HTTPException) as e:
+            except (urllib.error.HTTPError, http.client.HTTPException) as e:
                 if i < 2:
                     if hasattr(e, 'code') and e.code in (503, 429) and 'rate' in e.read().lower():
-                        print 'Download failed because of rate limiting; will retry in an hour...'
+                        print('Download failed because of rate limiting; will retry in an hour...')
                         time.sleep(3600)
                     else:
-                        print 'Download failed; will retry in 10 seconds...'
+                        print('Download failed; will retry in 10 seconds...')
                         time.sleep(10)
                 else:
-                    print 'System troubles; giving up.'
+                    print('System troubles; giving up.')
                     raise
         
         position += increment

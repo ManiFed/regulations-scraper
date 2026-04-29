@@ -12,7 +12,7 @@ import time
 import json
 import re
 import itertools
-import urllib2, httplib
+import urllib.request, urllib.error, urllib.parse, http.client
 from regs_models import *
 
 from optparse import OptionParser
@@ -20,12 +20,12 @@ arg_parser = OptionParser()
 arg_parser.add_option("-s", "--since", dest="since", action="store", type="string", default=None, help="Manually specify search start date.")
 
 def run(options, args):
-    print 'Retrieving current document IDs...'
+    print('Retrieving current document IDs...')
     
     # HACK - pull ids via shell because doing it in Python is slow
     count_proc = subprocess.Popen(
         ["mongo", settings.DB_NAME] +\
-            list(itertools.chain.from_iterable([("--%s" % key, str(value)) for key, value in settings.DB_SETTINGS.items()])) +\
+            list(itertools.chain.from_iterable([("--%s" % key, str(value)) for key, value in list(settings.DB_SETTINGS.items())])) +\
             ["--quiet", "--eval", "printjson(db.docs.find({source:'regulations.gov',deleted:false},{_id:1}).map(function(i){return i._id;}))"],
         stdout=subprocess.PIPE
     )
@@ -35,9 +35,9 @@ def run(options, args):
 
     if options.since:
         most_recent = datetime.datetime.strptime(options.since, "%Y-%m-%d")
-        print "Done; start date manually set to %s and total documents indexed is %s." % (most_recent.isoformat(), len(ids))
+        print("Done; start date manually set to %s and total documents indexed is %s." % (most_recent.isoformat(), len(ids)))
     else:
-        print "Retrieving date of most recent document..."
+        print("Retrieving date of most recent document...")
         recent_agg = Doc._get_collection().aggregate([
             {
                 "$match": {
@@ -56,11 +56,11 @@ def run(options, args):
         ]);
         most_recent = recent_agg['result'][0]['max']
 
-        print "Done; last document is from %s and total documents indexed is %s." % (most_recent.isoformat(), len(ids))
+        print("Done; last document is from %s and total documents indexed is %s." % (most_recent.isoformat(), len(ids)))
         
         if most_recent > now:
             most_recent = now
-            print "Overriding most recent to now."
+            print("Overriding most recent to now.")
         
     search_args = {
         # date range from one day before the most recent until one day after now
@@ -82,22 +82,22 @@ def run(options, args):
             try:
                 current_str = (position / increment) + 1
                 total_str = '?' if total == 1 else (total / increment) + 1
-                print "Downloading page %s of %s..." % (current_str, total_str)
+                print("Downloading page %s of %s..." % (current_str, total_str))
                 
                 page = parsed_search(increment, position, **search_args)
 
                 stats['pages_downloaded'] += 1
                 break
-            except (urllib2.HTTPError, httplib.HTTPException) as e:
+            except (urllib.error.HTTPError, http.client.HTTPException) as e:
                 if i < 2:
                     if hasattr(e, 'code') and e.code in (503, 429) and 'rate' in e.read().lower():
-                        print 'Download failed because of rate limiting; will retry in an hour...'
+                        print('Download failed because of rate limiting; will retry in an hour...')
                         time.sleep(3600)
                     else:
-                        print 'Download failed; will retry in 10 seconds...'
+                        print('Download failed; will retry in 10 seconds...')
                         time.sleep(10)
                 else:
-                    print 'System troubles; giving up.'
+                    print('System troubles; giving up.')
                     raise
 
         for result in page.get('documents', []):
@@ -113,11 +113,11 @@ def run(options, args):
                     db_doc.save()
                     stats['new_records'] += 1
                 except:
-                    print "Failed to save document %s" % db_doc.id
+                    print("Failed to save document %s" % db_doc.id)
                     stats['failed_saves'] += 1
         
         position += increment
     
-    print "Wrote %s new records, encountered %s existing records, and had %s failed saves." % (stats['new_records'], stats['existing_records'], stats['failed_saves'])
+    print("Wrote %s new records, encountered %s existing records, and had %s failed saves." % (stats['new_records'], stats['existing_records'], stats['failed_saves']))
     
     return stats

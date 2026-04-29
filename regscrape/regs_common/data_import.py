@@ -10,7 +10,7 @@ def copy_data(source_db_name, dest_db_name, query):
     dest_gridfs = gridfs.GridFS(dest, collection='files')
 
     for doc in source.docs.find(query):
-        print 'Copying doc %s...' % doc['_id']
+        print('Copying doc %s...' % doc['_id'])
 
         # flip some flags
         #doc['stats'] = {}
@@ -31,7 +31,7 @@ def copy_data(source_db_name, dest_db_name, query):
                     file_ids.append(view['content'])
 
         for fid in file_ids:
-            print "Copying file %s" % fid
+            print("Copying file %s" % fid)
 
             # delete out of the dest in case it's already there
             dest_gridfs.delete(fid)
@@ -42,7 +42,7 @@ def copy_data(source_db_name, dest_db_name, query):
             # ... and write to the new one
             dest_gridfs.put(fdata, _id=fid)
 
-        print "Done."
+        print("Done.")
 
     dkt_query = dict(query)
     if "docket_id" in dkt_query:
@@ -50,7 +50,7 @@ def copy_data(source_db_name, dest_db_name, query):
         del dkt_query['docket_id']
 
     for dkt in source.dockets.find(dkt_query):
-        print 'Copying docket %s...' % dkt['_id']
+        print('Copying docket %s...' % dkt['_id'])
 
         # flip some flags
         #dkt['stats'] = {}
@@ -61,4 +61,4 @@ def copy_data(source_db_name, dest_db_name, query):
 
         dest.dockets.save(dkt)
 
-        print "Done."
+        print("Done.")

@@ -1,6 +1,6 @@
 GEVENT = False
 
-import urllib2, re, json, os, urlparse
+import urllib.request, urllib.error, urllib.parse, re, json, os, urllib.parse
 from pyquery import PyQuery as pq
 from lxml import etree
 from collections import OrderedDict, defaultdict
@@ -58,7 +58,7 @@ def get_file_number(url):
             elif len(number[0]) == 4:
                 return "%s-%s" % (number[0][0], number[0][1:])
             else:
-                raise Exception, "digit count incorrect"
+                raise Exception("digit count incorrect")
         else:
             return None
 
@@ -74,7 +74,7 @@ def parse_year(year, doctype):
     files = defaultdict(dict)
 
     rows = year('td[rowspan] table[cellpadding="4"] tr')
-    for row in rows.items():
+    for row in list(rows.items()):
         if len(row.find('b.blue')):
             # this is an FR document, not a header or whatever
             cells = row.find('td')
@@ -97,7 +97,7 @@ def parse_year(year, doctype):
                 'file_info': OrderedDict()
             }
 
-            for t in detail_titles.items():
+            for t in list(detail_titles.items()):
                 label = t.html()
                 if not label:
                     continue
@@ -212,7 +212,7 @@ def parse_year(year, doctype):
 
                         doc['attachments'].append(attachment)
                     else:
-                        print line[0].text()
+                        print(line[0].text())
                         assert False, "What strange sorcery is this? Expected FR link"
                 elif link_label in ("Federal Register version", "Federal Register PDF"):
                     # found an old-style one
@@ -245,7 +245,7 @@ def parse_year(year, doctype):
 
 
             file_list = []
-            for key, value in doc['file_info'].iteritems():
+            for key, value in doc['file_info'].items():
                 value['id'] = key
                 file_list.append(value)
 
@@ -253,7 +253,7 @@ def parse_year(year, doctype):
 
             doc['file_info'] = file_list
 
-            print "Parsed %s %s..." % (doc['doctype'], doc['id'])
+            print("Parsed %s %s..." % (doc['doctype'], doc['id']))
             fr_docs.append(doc)
 
     return {'fr_docs': fr_docs, 'files': files}
@@ -263,7 +263,7 @@ def get_years(doctype, current_only=False):
     years = []
 
     # grab the current year
-    current = urllib2.urlopen("http://www.sec.gov/rules/%s.shtml" % doctype).read()
+    current = urllib.request.urlopen("http://www.sec.gov/rules/%s.shtml" % doctype).read()
     cyear = pq(etree.fromstring(current, parser))
     years.append(cyear)
 
@@ -272,10 +272,10 @@ def get_years(doctype, current_only=False):
 
     # grab the other years
     links = cyear('#archive-links a')
-    for link in links.items():
+    for link in list(links.items()):
         href = link.attr('href')
         if re.match(r'.*[a-z]+\d{4}\.shtml', href):
-            old = urllib2.urlopen(canonicalize_url(href)).read()
+            old = urllib.request.urlopen(canonicalize_url(href)).read()
             oyear = pq(etree.fromstring(old, parser))
             years.append(oyear)
 
@@ -284,11 +284,11 @@ def get_years(doctype, current_only=False):
 def get_spotlight_files():
     out = {}
     for spotlight_type, spot_url in (("Dodd-Frank Act", "http://www.sec.gov/spotlight/regreformcomments.shtml"), ("JOBS Act", "https://www.sec.gov/spotlight/jobsactcomments.shtml")):
-        spot_file = urllib2.urlopen(spot_url).read()
+        spot_file = urllib.request.urlopen(spot_url).read()
         page = pq(etree.fromstring(spot_file, parser))
 
-        for link in page('a[href*="comments/df"],a[href*="comments/other"],a[href*="comments/jobs"]').items():
-            href = urlparse.urljoin(spot_url, link.attr('href'))
+        for link in list(page('a[href*="comments/df"],a[href*="comments/other"],a[href*="comments/jobs"]').items()):
+            href = urllib.parse.urljoin(spot_url, link.attr('href'))
             dkt = {
                 'url': href,
                 'id': crockford_hash(href)[:5],
@@ -309,15 +309,15 @@ def run():
         for year in years:
             year_data = parse_year(year, doctype)
             fr_docs += year_data['fr_docs']
-            for key, value in year_data['files'].iteritems():
+            for key, value in year_data['files'].items():
                 files[key].update(value)
                 files[key]['type'] = 'rulemaking'
     
     # get Dodd-Frank non-rulemaking dockets
-    for key, value in get_spotlight_files().iteritems():
+    for key, value in get_spotlight_files().items():
         files[key].update(value)
 
-    print "Retrieved info on %s key documents and %s dockets." % (len(fr_docs), len(files))
+    print("Retrieved info on %s key documents and %s dockets." % (len(fr_docs), len(files)))
 
     
     for data, filename in ((fr_docs, "sec_fr_docs.json"), (files, "sec_dockets.json")):

@@ -1,4 +1,4 @@
-import urllib2
+import urllib.request, urllib.error, urllib.parse
 import json
 import datetime
 from regs_common.util import listify
@@ -19,11 +19,11 @@ def _v1_search(per_page, position, **args):
         'po': position
     }
 
-    for key, value in args.items():
+    for key, value in list(args.items()):
         url_args[ARG_NAMES[key]] = value
     
-    return urllib2.urlopen(
-        "http://regulations.gov/api/documentsearch/v1.json?" + '&'.join(['%s=%s' % arg for arg in url_args.items()])
+    return urllib.request.urlopen(
+        "http://regulations.gov/api/documentsearch/v1.json?" + '&'.join(['%s=%s' % arg for arg in list(url_args.items())])
     )
 
 def _v3_search(per_page, position, **args):
@@ -33,17 +33,17 @@ def _v3_search(per_page, position, **args):
         'po': position
     }
 
-    for key, value in args.items():
+    for key, value in list(args.items()):
         url_args[ARG_NAMES.get(key, key)] = value
     
-    url = "http://api.data.gov/regulations/v3/documents.json?" + '&'.join(['%s=%s' % arg for arg in url_args.items()])
-    req = urllib2.Request(url, headers={'Accept': 'application/json,*/*'})
-    return urllib2.urlopen(req)
+    url = "http://api.data.gov/regulations/v3/documents.json?" + '&'.join(['%s=%s' % arg for arg in list(url_args.items())])
+    req = urllib.request.Request(url, headers={'Accept': 'application/json,*/*'})
+    return urllib.request.urlopen(req)
 
 search = _v3_search
 
 def parse(file):
-    data = open(file) if type(file) in (unicode, str) else file
+    data = open(file) if type(file) in (str, str) else file
     return json.load(data)
 
 def _v1_iter_parse(file):
@@ -61,7 +61,7 @@ def result_to_model(doc, now=None):
 
     return Doc(**{
         'id': doc['documentId'],
-        'title': unicode(doc.get('title', '')),
+        'title': str(doc.get('title', '')),
         'docket_id': doc['docketId'],
         'agency': doc['agencyAcronym'],
         'type': DOC_TYPES[doc['documentType']],

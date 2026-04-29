@@ -27,5 +27,5 @@ for ids in split_seq(all_ids, 1000):
         doc.in_cluster_db = False
         doc.entities_last_extracted = None
         
-        print "Repaired %s" % doc.id
+        print("Repaired %s" % doc.id)
         doc.save()

@@ -66,7 +66,7 @@ def run_remote(command):
 
 def handle_completion(message, results):
     output = '%s\nComplete results:\n%s' % (message, json.dumps(results, indent=4))
-    print output
+    print(output)
     
     if ADMINS:
         send_email(ADMINS, message, output)
@@ -90,7 +90,7 @@ def run_regs(start_with=None, end_with=None, task_set=None):
         # use a lock file to keep multiple instances from trying to run simultaneously, which, among other things, consumes all of the memory on the high-CPU instance
         acquire_lock()
     except:
-        print 'Unable to acquire lock.'
+        print('Unable to acquire lock.')
         if ADMINS:
             send_email(ADMINS, "Aborting: can't acquire lock", "Can't start processing due to inability to acquire lock.")
         
@@ -117,7 +117,7 @@ def run_regs(start_with=None, end_with=None, task_set=None):
             task_set = 'minor'
     all_tasks = TASK_SETS[task_set]
 
-    print 'Starting task set "%s"...' % task_set
+    print('Starting task set "%s"...' % task_set)
     
     start_with = start_with if start_with is not None else all_tasks[0][1][0]
     end_with = end_with if end_with is not None else all_tasks[-1][1][0]

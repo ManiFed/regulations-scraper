@@ -2,7 +2,7 @@ GEVENT = False
 
 import settings
 from regsdotgov.document import scrape_docket
-import urllib2, urllib3
+import urllib.request, urllib.error, urllib.parse, urllib3
 import sys
 import os
 import traceback
@@ -11,7 +11,7 @@ import pymongo
 import time
 
 import multiprocessing
-from Queue import Empty
+from queue import Empty
 from regs_common.mp_types import Counter
 from regs_common.exceptions import DoesNotExist, RateLimitException
 
@@ -33,41 +33,41 @@ def process_record(record, num_succeeded, num_failed, cpool):
             docket = scrape_docket(record.id, cpool)
             docket._created = record._created
             docket.stats = record.stats
-            print '[%s] Scraped docket %s...' % (os.getpid(), docket.id)
+            print('[%s] Scraped docket %s...' % (os.getpid(), docket.id))
             num_succeeded.increment()
             break
         except DoesNotExist:
             error = sys.exc_info()
-            print 'Warning: scrape failed on try %s with server exception: %s' % (i, error[1])
+            print('Warning: scrape failed on try %s with server exception: %s' % (i, error[1]))
             # no need to try three times
             break
         except KeyboardInterrupt:
             raise
         except RateLimitException:
-            print '### Warning: scrape failed on try %s because of RATE LIMIT' % i
+            print('### Warning: scrape failed on try %s because of RATE LIMIT' % i)
             time.sleep(3600)
         except:
             error = sys.exc_info()
-            print 'Warning: scrape failed on try %s' % i
+            print('Warning: scrape failed on try %s' % i)
     
     # catch errors
     if error or not docket:
         docket = record
         docket.scraped = 'failed'
         if error:
-            print 'Scrape of %s failed because of %s' % (docket.id, str(error))
+            print('Scrape of %s failed because of %s' % (docket.id, str(error)))
         num_failed.increment()
     
     try:
         docket.save()
     except:
-        print "Warning: database save failed on document %s (scraped based on original doc ID %s)." % (docket.id, record.id)
+        print("Warning: database save failed on document %s (scraped based on original doc ID %s)." % (docket.id, record.id))
 
 def worker(todo_queue, num_succeeded, num_failed):
     pid = os.getpid()
     cpool = urllib3.PoolManager(maxsize=2)
     
-    print '[%s] Worker started.' % pid
+    print('[%s] Worker started.' % pid)
     
     while True:
         record = todo_queue.get()
@@ -104,7 +104,7 @@ def run(options, args):
     
     while True:
         try:
-            record = to_scrape.next()
+            record = next(to_scrape)
         except pymongo.errors.OperationFailure:
             to_scrape = Docket.objects(**conditions)
             continue
@@ -116,8 +116,8 @@ def run(options, args):
     todo_queue.join()
     
     for proc in processes:
-        print 'Terminating worker %s...' % proc.pid
+        print('Terminating worker %s...' % proc.pid)
         proc.terminate()
     
-    print 'Scrape complete with %s successes and %s failures.' % (num_succeeded.value, num_failed.value)
+    print('Scrape complete with %s successes and %s failures.' % (num_succeeded.value, num_failed.value))
     return {'scraped': num_succeeded.value, 'failed': num_failed.value}

@@ -13,7 +13,7 @@ def run(options, args):
     global pooled_bulk_download, settings, subprocess, os, urlparse, sys, traceback, datetime, pymongo, hashlib
     from regs_common.processing import find_views, update_view, find_attachment_views, update_attachment_view
     from regs_common.transfer import pooled_bulk_download
-    import subprocess, os, urlparse, sys, traceback, datetime, hashlib
+    import subprocess, os, urllib.parse, sys, traceback, datetime, hashlib
     import pymongo
     
     # ensure that our hash directories are all there
@@ -28,7 +28,7 @@ def run(options, args):
     }
 
 def run_for_view_type(view_label, find_func, update_func, options):
-    print 'Preparing download of %s.' % view_label
+    print('Preparing download of %s.' % view_label)
 
     query = {'deleted': False}
     if options.agency:
@@ -46,7 +46,7 @@ def run_for_view_type(view_label, find_func, update_func, options):
     def download_generator():
         while True:
             try:
-                result = v_array[0].next()
+                result = next(v_array[0])
                 
                 save_hash = hashlib.md5(result['view'].url).hexdigest()
                 save_name = '%s.%s' % (result['view'].object_id if result['view'].object_id else save_hash, result['view'].type)
@@ -77,7 +77,7 @@ def run_for_view_type(view_label, find_func, update_func, options):
     
     pooled_bulk_download(download_generator(), status_func, verbose=not options.parsable, min_size=MIN_SIZE)
 
-    print 'Done with %s.' % view_label
+    print('Done with %s.' % view_label)
     
     return stats
 

@@ -1,4 +1,4 @@
-from ngrams import jaccard, NGramSpace
+from .ngrams import jaccard, NGramSpace
 import numpy
 
 
@@ -55,7 +55,7 @@ class Clustering(object):
     
     def __init__(self, docs):
         self.num_docs = len(docs)
-        self.assignments = range(0, self.num_docs)
+        self.assignments = list(range(0, self.num_docs))
         
         self.distance = SymmetricMatrix(self.num_docs)
         count = 0
@@ -65,7 +65,7 @@ class Clustering(object):
                 
                 count += 1
                 if count % 1000000 == 0:
-                    print "Computed %d distances out of %d..." % (count, self.num_docs * self.num_docs / 2)
+                    print("Computed %d distances out of %d..." % (count, self.num_docs * self.num_docs / 2))
         
         
         for i in range(0, self.num_docs):
@@ -103,7 +103,7 @@ class Clustering(object):
         for i in range(0, len(unseeded)):
             neighbors.insert(unseeded[i], unseeded_distance[i])
         
-        return neighbors.values()
+        return list(neighbors.values())
 
 
     def merge(self, i, j):
@@ -135,13 +135,13 @@ class Clustering(object):
         
         view = self._view(ids)
         
-        print '\t' + '\t'.join([str(id) for id in ids])
+        print('\t' + '\t'.join([str(id) for id in ids]))
         for i in range(0, len(view)):
             distances = [view[i, j] for j in range(0, i)]
-            print "%d:\t%s" % (ids[i], '\t'.join(['{0:.3}'.format(d) for d in distances]))
+            print("%d:\t%s" % (ids[i], '\t'.join(['{0:.3}'.format(d) for d in distances])))
         
         (min, avg, max) = ['{0:.3}'.format(s) for s in self.stats(ids)]
-        print "min/avg/max = %s / %s / %s" % (min, avg, max)
+        print("min/avg/max = %s / %s / %s" % (min, avg, max))
         
     def closest_pair(self, ids=None, farthest=False):
         view = self._view(ids)

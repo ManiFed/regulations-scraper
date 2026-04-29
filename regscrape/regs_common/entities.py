@@ -4,7 +4,7 @@ def all_aliases():
     db = get_db()
 
     return itertools.chain.from_iterable(
-        itertools.imap(
+        map(
             lambda entity: [(alias, entity['_id']) for alias in entity.get('filtered_aliases', [])],
             db.entities.find()
         )

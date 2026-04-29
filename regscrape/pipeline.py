@@ -1,4 +1,4 @@
-import settings
+from . import settings
 import pymongo
 import json
 import sys
@@ -34,7 +34,7 @@ enabled = True
 def sigint_handler(signum, frame):
     global enabled
     enabled = False
-    print "Caught SIGINT; will exit after current tasks are complete."
+    print("Caught SIGINT; will exit after current tasks are complete.")
 signal.signal(signal.SIGINT, sigint_handler)
 signal.signal(signal.SIGHUP, sigint_handler)
 
@@ -47,24 +47,24 @@ def preexec_function():
 for agency_record in db.pipeline.find():
     sequence = OVERRIDE_SEQUENCES.get(agency_record['_id'], DEFAULT_SEQUENCE)
     completed = agency_record['completed']
-    failed_idxs = [i for i in xrange(len(sequence)) if sequence[i] in completed and type(completed[sequence[i]]) != dict]
+    failed_idxs = [i for i in range(len(sequence)) if sequence[i] in completed and type(completed[sequence[i]]) != dict]
     if failed_idxs:
-        print "Resetting everything for agency %s after command %s" % (agency_record['_id'], sequence[failed_idxs[0]])
+        print("Resetting everything for agency %s after command %s" % (agency_record['_id'], sequence[failed_idxs[0]]))
         for command in sequence[failed_idxs[0]:]:
             if command in completed:
-                print "Resetting %s" % command
+                print("Resetting %s" % command)
                 del completed[command]
         db.pipeline.update({'_id': agency_record['_id']}, {'$set': {'completed': completed}}, safe=True)
 
 while True:
     now = str(datetime.datetime.now())
-    print "[%s] TICK %s" % (now, pid)
+    print("[%s] TICK %s" % (now, pid))
 
     # book-keep already started processes
-    for command, info in running.items():
+    for command, info in list(running.items()):
         agency, proc = info
         if proc.poll() is not None:
-            print "[%s] %s has finished command %s" % (now, agency, command)
+            print("[%s] %s has finished command %s" % (now, agency, command))
             results = proc.stdout.read()
             try:
                 parsed = json.loads(results)
@@ -80,7 +80,7 @@ while True:
             agency = agency_record['_id']
 
             sequence = OVERRIDE_SEQUENCES.get(agency, DEFAULT_SEQUENCE)
-            completed = agency_record['completed'].keys()
+            completed = list(agency_record['completed'].keys())
             to_do = [command for command in sequence if command not in completed]
 
             if not to_do:
@@ -91,10 +91,10 @@ while True:
                 full_command = [sys.executable, './run.py', next] + FLAGS.get(next, []) + ['-a', agency, '--parsable']
                 proc = subprocess.Popen(full_command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, preexec_fn=preexec_function)
                 running[next] = (agency, proc)
-                print '[%s] %s has started command %s' % (now, agency, next)
+                print('[%s] %s has started command %s' % (now, agency, next))
 
-    if not running.keys():
-        print 'Nothing left to do; exiting.'
+    if not list(running.keys()):
+        print('Nothing left to do; exiting.')
         break
 
     time.sleep(1)

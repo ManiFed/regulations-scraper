@@ -1,6 +1,6 @@
 GEVENT = False
 
-import urllib2, re, json, os, sys, operator, string
+import urllib.request, urllib.error, urllib.parse, re, json, os, sys, operator, string
 from pyquery import PyQuery as pq
 from lxml import etree
 from collections import OrderedDict, defaultdict
@@ -8,6 +8,7 @@ import settings
 from optparse import OptionParser
 
 from regs_common.util import crockford_hash
+from functools import reduce
 
 # arguments
 arg_parser = OptionParser()
@@ -409,7 +410,7 @@ def parse_chunk(chunk):
                             assert link_contents[0] in LEGAL_META_TYPES, "Unrecognized fake meta type: %s" % link_contents[0]
                             details[link_contents[0]] = [link_contents[1].strip()]
 
-                        details_h2.html("<i>[%s]</i>" % "; ".join([" ".join([k, ", ".join(v)]) for k, v in details.items()]))
+                        details_h2.html("<i>[%s]</i>" % "; ".join([" ".join([k, ", ".join(v)]) for k, v in list(details.items())]))
                         new_table.append(ntr)
                     else:
                         new_table.append(tr.clone())
@@ -474,7 +475,7 @@ def parse_chunk(chunk):
     return [docket]
 
 def fetch_docket(docket_record):
-    docket_file = urllib2.urlopen(docket_record['url']).read()
+    docket_file = urllib.request.urlopen(docket_record['url']).read()
 
     # fix a tag-closure problem, first spotted in http://www.sec.gov/comments/s7-14-08/s71408.shtml
     docket_file = re.sub("</tr\s+<tr", "</tr><tr", docket_file)
@@ -516,7 +517,7 @@ def flatten_docket(in_docket):
     docket = dict(in_docket)
 
     for group in in_docket['comment_groups']:
-        for heading, listing in group['comments'].iteritems():
+        for heading, listing in group['comments'].items():
             for comment in listing:
                 if heading == "Other":
                     comment['doctype'] = 'other'
@@ -561,17 +562,17 @@ def run(options, args):
     if not os.path.exists(docket_dir):
         os.mkdir(docket_dir)
 
-    for i, docket in enumerate(dockets.itervalues()):
+    for i, docket in enumerate(dockets.values()):
         if options.docket and docket['id'] != options.docket:
             continue
 
         if 'url' in docket:
-            print 'Fetching %s...' % docket['id']
-            print i, json.dumps(docket)
+            print('Fetching %s...' % docket['id'])
+            print(i, json.dumps(docket))
             fetched = fetch_docket(docket)
 
             if options.verbose:
-                print json.dumps(fetched, indent=4)
+                print(json.dumps(fetched, indent=4))
 
             outfile = open(os.path.join(docket_dir, "%s.json" % docket['id']), "wb")
             json.dump(fetched, outfile, indent=4)
@@ -579,8 +580,8 @@ def run(options, args):
 
             stats['fetched'] += 1
         else:
-            print 'Skipping %s.' % docket['id']
+            print('Skipping %s.' % docket['id'])
             stats['skipped'] += 1
 
-    print "Fetched %s dockets; skipped %s dockets." % (stats['fetched'], stats['skipped'])
+    print("Fetched %s dockets; skipped %s dockets." % (stats['fetched'], stats['skipped']))
     return stats

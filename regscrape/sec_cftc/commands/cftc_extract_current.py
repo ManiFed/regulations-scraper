@@ -1,6 +1,6 @@
 GEVENT = False
 
-import urllib2, re, json, os, urlparse
+import urllib.request, urllib.error, urllib.parse, re, json, os, urllib.parse
 from pyquery import PyQuery as pq
 from lxml import etree
 from collections import OrderedDict, defaultdict
@@ -30,7 +30,7 @@ def run(options, args):
 
     parser = etree.HTMLParser()
     for doc in Doc.objects(**query):
-        print "Processing %s..." % doc.id
+        print("Processing %s..." % doc.id)
         page_data = open(doc.views[0].file_path).read()
         page = pq(etree.fromstring(page_data, parser))
         
@@ -46,12 +46,12 @@ def run(options, args):
         doc.views[0].content.close()
         
         doc.views[0].extracted = 'yes'
-        print "Found and wrote text."
+        print("Found and wrote text.")
         
-        print "attachment"
+        print("attachment")
         attachment_link = page('.dyn_wrap a[id*=StaticLink]')
         if attachment_link:
-            att_url = urlparse.urljoin(doc.views[0].url, attachment_link.attr('href').strip())
+            att_url = urllib.parse.urljoin(doc.views[0].url, attachment_link.attr('href').strip())
             
             att = Attachment()
             att.title = page('.dyn_wrap a[id*=AssetAttachment]').text().strip()
@@ -64,9 +64,9 @@ def run(options, args):
             
             doc.attachments = [att]
             
-            print "Found and saved attachment %s." % att_url
+            print("Found and saved attachment %s." % att_url)
         else:
-            print "No attachment found."
+            print("No attachment found.")
         
         doc.scraped = 'yes'        
         doc.save()

@@ -19,7 +19,7 @@ def run(options, args):
     from gevent.pool import Pool
     import sys
     import settings
-    import subprocess, os, urlparse, json
+    import subprocess, os, urllib.parse, json
     import pymongo
 
     return {
@@ -28,7 +28,7 @@ def run(options, args):
     }
 
 def run_for_view_type(view_label, find_func, update_func, options):
-    print 'Preparing text extraction of %s.' % view_label
+    print('Preparing text extraction of %s.' % view_label)
     
     query = {'deleted': False}
     if options.agency:
@@ -54,7 +54,7 @@ def run_for_view_type(view_label, find_func, update_func, options):
     def extract_generator():
         while True:
             try:
-                result = v_array[0].next()
+                result = next(v_array[0])
                 yield (result['view'].file_path, None, result)
             except pymongo.errors.OperationFailure:
                 # occasionally pymongo seems to lose track of the cursor for some reason, so reset the query
@@ -76,10 +76,10 @@ def run_for_view_type(view_label, find_func, update_func, options):
             result['view'].ocr = used_ocr
             try:
                 update_func(**result)
-                print 'Extracted and saved text from %s' % filename
+                print('Extracted and saved text from %s' % filename)
                 stats['extracted'] += 1
             except (pymongo.errors.OperationFailure, pymongo.errors.InvalidDocument):
-                print 'Extracted text from %s but failed to save due to oversized document.' % filename
+                print('Extracted text from %s but failed to save due to oversized document.' % filename)
                 stats['failed'] += 1
                 
                 if not 'oversized' in stats:
@@ -88,13 +88,13 @@ def run_for_view_type(view_label, find_func, update_func, options):
         else:
             result['view'].extracted = 'failed_no_extractor' if 'no extractor' in status[1] else 'failed_extraction'
             update_func(**result)
-            print 'Saved failure to decode %s' % result['view'].file_path
+            print('Saved failure to decode %s' % result['view'].file_path)
             stats['failed'] += 1
         update_func(**result)
     
     mp_bulk_extract(extract_generator(), status_func, verbose=True)
 
-    print 'Done with %s.' % view_label
+    print('Done with %s.' % view_label)
     
     return stats
 

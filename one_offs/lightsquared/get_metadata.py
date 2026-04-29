@@ -9,7 +9,7 @@ def run(options, args):
         wbk_path = args[0]
         out_path = args[1]
     else:
-        print "Specify files"
+        print("Specify files")
         sys.exit(0)
     
     wbk = zipfile.ZipFile(wbk_path, 'r')
@@ -36,17 +36,17 @@ def run(options, args):
     for row in rows[1:]:
         row_data = {'documents': []}
         cells = row.findall("table:table-cell", ns_map)
-        for i in xrange(len(cells)):
+        for i in range(len(cells)):
             cell = cells[i]
 
             text_nodes = cell.getchildren()
-            if "{urn:oasis:names:tc:opendocument:xmlns:table:1.0}formula" in cell.keys():
+            if "{urn:oasis:names:tc:opendocument:xmlns:table:1.0}formula" in list(cell.keys()):
                 # looks like a link
                 hyperlink = cell.attrib["{urn:oasis:names:tc:opendocument:xmlns:table:1.0}formula"]
                 match = link_re.match(hyperlink)
                 if not match:
-                    print hyperlink
-                    print 'failed to parse link %s' % hyperlink
+                    print(hyperlink)
+                    print('failed to parse link %s' % hyperlink)
                     sys.exit()
                 row_data['documents'].append(match.groupdict())
             elif text_nodes and text_nodes[0].text:
@@ -63,7 +63,7 @@ def run(options, args):
                 
                 row_data[fields[i]] = text
         
-        if len(row_data.keys()) > 1:
+        if len(list(row_data.keys())) > 1:
             out.append(row_data)
 
     open(out_path, 'w').write(json.dumps(out, default=date_handler, indent=4))

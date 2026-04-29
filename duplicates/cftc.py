@@ -3,10 +3,10 @@ import csv
 import re
 import os
 import sys
-import cPickle
+import pickle
 
-from clustering import Clustering
-from ngrams import NGramSpace 
+from .clustering import Clustering
+from .ngrams import NGramSpace 
 
 def extract_row(row, pdf_path, ngrams):
     text = _get_text(row, pdf_path)
@@ -62,15 +62,15 @@ class CFTCDocument(object):
 
 def setup(source, pdf_path):
     ngrams = NGramSpace(4)
-    print "parsing documents at %s..." % source
+    print("parsing documents at %s..." % source)
     docs = [extract_row(row, pdf_path, ngrams) for row in csv.DictReader(open(source, 'r'))]
-    print "clustering %d documents..." % len(docs)
+    print("clustering %d documents..." % len(docs))
     clustering = Clustering([doc.parsed for doc in docs])
     return (clustering, docs)
 
 
 if __name__ == '__main__':
     (clustering, docs) = setup(sys.argv[1], sys.argv[2])
-    print "\nWriting clustering to %s..." % sys.argv[3]
-    cPickle.dump((clustering, docs), open(sys.argv[3], 'wb'), cPickle.HIGHEST_PROTOCOL)
+    print("\nWriting clustering to %s..." % sys.argv[3])
+    pickle.dump((clustering, docs), open(sys.argv[3], 'wb'), pickle.HIGHEST_PROTOCOL)
     

@@ -4,7 +4,7 @@ import sys, optparse, json, settings
 
 def run_command():    
     if len(sys.argv) < 2:
-        print 'Usage: ./run.py <command>'
+        print('Usage: ./run.py <command>')
         sys.exit()
     command = sys.argv[1]
     
@@ -14,7 +14,7 @@ def run_command():
         try:
             mod = imp.load_source(mod_name, command)
         except ImportError:
-            print 'Could not load custom command: %s' % command
+            print('Could not load custom command: %s' % command)
             sys.exit()
     else:
         imported = False
@@ -29,7 +29,7 @@ def run_command():
             except AttributeError:
                 pass
         if not imported:
-            print 'No such command: %s' % command
+            print('No such command: %s' % command)
             sys.exit()
     
     if getattr(mod, 'GEVENT', True):
@@ -38,7 +38,7 @@ def run_command():
 
     run = getattr(mod, 'run', False)
     if not run or not callable(run):
-        print 'Command %s is not runnable' % command
+        print('Command %s is not runnable' % command)
         sys.exit()
     
     parser = getattr(mod, 'arg_parser', None)
@@ -65,7 +65,7 @@ def run_command():
         sys.stdout = real_stdout
         
         if out:
-            print json.dumps(out)
+            print(json.dumps(out))
     
     # no matter what, nuke stderr on exit so we can avoid that stupid gevent thing
     sys.stderr = dev_null

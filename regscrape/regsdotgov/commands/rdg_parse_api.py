@@ -18,9 +18,10 @@ from regs_models import *
 
 
 import multiprocessing
-from Queue import Empty
+from queue import Empty
 
 from optparse import OptionParser
+from functools import reduce
 arg_parser = OptionParser()
 arg_parser.add_option("-m", "--multi", dest="multi", action="store", type="int", default=multiprocessing.cpu_count(), help="Set number of worker processes. Defaults to number of cores if not specified.")
 arg_parser.add_option("-k", "--keep-cache", dest="keep_cache", action="store_true", default=False, help="Prevents the cache from being deleted at the end of processing to make testing faster.")
@@ -70,7 +71,7 @@ def reconcile_process(record, cache, db, now, repaired_counter, updated_counter,
                 db_doc.save()
                 repaired_counter.increment()
             except:
-                print "Failed to repair %s" % db_doc.id
+                print("Failed to repair %s" % db_doc.id)
         else:
             # we don't need a full repair, so just do an update on the date
             Doc.objects(id=record['_id']).update_one(set__last_seen=now)
@@ -86,7 +87,7 @@ def reconcile_process(record, cache, db, now, repaired_counter, updated_counter,
 def reconcile_worker(todo_queue, cache_wrapper, now, repaired_counter, updated_counter, deleted_counter):
     pid = os.getpid()
     
-    print '[%s] Reconciliation worker started.' % pid
+    print('[%s] Reconciliation worker started.' % pid)
     
     cache = cache_wrapper.get_pickle_connection()
     
@@ -101,12 +102,12 @@ def reconcile_worker(todo_queue, cache_wrapper, now, repaired_counter, updated_c
         todo_queue.task_done()
     
 def add_new_docs(cache_wrapper, now):
-    print 'Adding new documents to the database...'
+    print('Adding new documents to the database...')
     
     cache = cache_wrapper.get_pickle_connection()
     
     new = 0
-    for id in cache.keys():
+    for id in list(cache.keys()):
         doc = cache.get(id)
 
         if doc.get('documentStatus', None) == "Withdrawn":
@@ -118,10 +119,10 @@ def add_new_docs(cache_wrapper, now):
             db_doc.save()
             new += 1
         except:
-            print "Failed to save document %s" % db_doc.id
+            print("Failed to save document %s" % db_doc.id)
     
     written = new
-    print 'Wrote %s new documents.' % (written)
+    print('Wrote %s new documents.' % (written))
     
     return written
 
@@ -157,9 +158,9 @@ def reconcile_dumps(options, cache_wrapper, now):
     
     while True:
         try:
-            record = to_check.next()
+            record = next(to_check)
         except pymongo.errors.OperationFailure:
-            print 'OH NOES!'
+            print('OH NOES!')
             to_scrape = db.docs.find(conditions, fields)
             continue
         except StopIteration:
@@ -170,7 +171,7 @@ def reconcile_dumps(options, cache_wrapper, now):
     todo_queue.join()
     
     for proc in processes:
-        print 'Terminating reconciliation worker %s...' % proc.pid
+        print('Terminating reconciliation worker %s...' % proc.pid)
         proc.terminate()
     
     # compile and print some stats
@@ -178,13 +179,13 @@ def reconcile_dumps(options, cache_wrapper, now):
     num_repaired = repaired_counter.value
     num_deleted = deleted_counter.value
     num_docs = num_updated + num_repaired + num_deleted
-    print 'Reconciliation complete: examined %s documents, of which %s were updated, %s were repaired, and %s were flagged as deleted.' % (num_docs, num_updated, num_repaired, num_deleted)
+    print('Reconciliation complete: examined %s documents, of which %s were updated, %s were repaired, and %s were flagged as deleted.' % (num_docs, num_updated, num_repaired, num_deleted))
     
     return {'updated': num_updated, 'repaired': num_repaired, 'deleted': num_deleted}
 
 def parser_process(file, cache):
     docs = iter_parse(os.path.join(settings.DUMP_DIR, file))
-    print '[%s] Done with JSON decode.' % os.getpid()
+    print('[%s] Done with JSON decode.' % os.getpid())
     
     count = 0
     for doc in docs:
@@ -196,7 +197,7 @@ def parser_process(file, cache):
 def parser_worker(todo_queue, done_queue, cache_wrapper):
     pid = os.getpid()
     
-    print '[%s] Parser worker started.' % pid
+    print('[%s] Parser worker started.' % pid)
     
     cache = cache_wrapper.get_pickle_connection()
     
@@ -251,11 +252,11 @@ def parse_dumps(options, cache_wrapper):
     todo_queue.join()
     
     for proc in processes:
-        print 'Terminating parser worker %s...' % proc.pid
+        print('Terminating parser worker %s...' % proc.pid)
         proc.terminate()
     
     # print totals
-    print 'Done parsing files.'
+    print('Done parsing files.')
 
 def run(options, args):
     sys.stdout.write('Starting decoding...\n')
@@ -283,7 +284,7 @@ def run(options, args):
     if not options.add_only:
         stats = reconcile_dumps(options, cache_wrapper, now)
     else:
-        print 'Skipping reconciliation step.'
+        print('Skipping reconciliation step.')
     
     # still-existing and deleted stuff is now done, but we still have to do the new stuff
     stats['new'] = add_new_docs(cache_wrapper, now)
@@ -292,7 +293,7 @@ def run(options, args):
     
     if options.keep_cache:
         cache_wrapper.terminate(delete=False)
-        print 'Cache preserved with UUID %s.' % cache_wrapper.uuid
+        print('Cache preserved with UUID %s.' % cache_wrapper.uuid)
     else:
         cache_wrapper.terminate()
     

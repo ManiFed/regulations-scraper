@@ -7,7 +7,7 @@ arg_parser.add_option("-d", "--docket", dest="docket", action="store", type="str
 arg_parser.add_option("-A", "--all", dest="process_all", action="store_true", default=False, help="Replace existing search data with new data.")
 
 from regs_models import *
-import urllib2, json, traceback, datetime, zlib, pymongo, pytz, itertools
+import urllib.request, urllib.error, urllib.parse, json, traceback, datetime, zlib, pymongo, pytz, itertools
 import rawes, requests, thrift
 
 def run(options, args):
@@ -15,7 +15,7 @@ def run(options, args):
         try:
             return add_to_search(options, args)
         except (pymongo.errors.OperationFailure, requests.exceptions.ConnectionError, thrift.transport.TTransport.TTransportException):
-            print "Resetting..."
+            print("Resetting...")
             continue
 
 def add_to_search(options, args):
@@ -45,7 +45,7 @@ def add_to_search(options, args):
     querysets['docket'] = Docket.objects(__raw__=query)
 
     def build_docket(docket):
-        print 'preparing docket', docket.id
+        print('preparing docket', docket.id)
 
         # build initial ES document
         es_doc = {
@@ -79,9 +79,9 @@ def add_to_search(options, args):
     querysets['document'] = Doc.objects(__raw__=query)
 
     def build_document(doc):
-        print 'preparing document', doc.id
+        print('preparing document', doc.id)
         if doc.renamed:
-            print 'preparing', doc.id
+            print('preparing', doc.id)
             doc.in_search_index = True
             doc.save()
             return None
@@ -158,12 +158,12 @@ def add_to_search(options, args):
         # save current queue to ES
         try:
             es_status = es._bulk.post(data="\n".join(queue))
-            print 'saved %s to ES' % ", ".join(ids)
+            print('saved %s to ES' % ", ".join(ids))
         except rawes.elastic_exception.ElasticException:
             # sometimes the bulk save fails for some reason; fall back to traditional iterative safe if so
-            print 'falling back to iterative save...'
+            print('falling back to iterative save...')
             # iterate over the queue pair-wise
-            for command, record in itertools.izip(*[iter(queue)]*2):
+            for command, record in zip(*[iter(queue)]*2):
                 meta = json.loads(command)['index']
                 params = {'parent': meta['_parent']} if '_parent' in meta else {}
 
@@ -171,12 +171,12 @@ def add_to_search(options, args):
                 es_type = getattr(es_index, meta['_type'])
 
                 es_status = es_type[meta['_id']].put(data=record, params=params)
-                print 'saved %s to ES as %s' % (meta['_id'], es_status['_id'])
+                print('saved %s to ES as %s' % (meta['_id'], es_status['_id']))
         
         # update mongo docs
         collection.update({'_id': {'$in': ids}}, {'$set': {'in_search_index': True}}, multi=True, safe=True)
 
-        print "saved %s back to mongo" % ", ".join(ids)
+        print("saved %s back to mongo" % ", ".join(ids))
     
     counts = {'docket': 0, 'document': 0}
     for datatype in ('docket', 'document'):
@@ -201,5 +201,5 @@ def add_to_search(options, args):
         flush(queue, ids, querysets[datatype]._collection)
         counts[datatype] += len(ids)
 
-    print "Done adding things to search: %s docket entries and %s document entries." % (counts['docket'], counts['document'])
+    print("Done adding things to search: %s docket entries and %s document entries." % (counts['docket'], counts['document']))
     return counts

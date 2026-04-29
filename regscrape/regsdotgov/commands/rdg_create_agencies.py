@@ -2,7 +2,7 @@ GEVENT = False
 
 def run():
     from regs_models import Agency
-    import subprocess, re, urllib2
+    import subprocess, re, urllib.request, urllib.error, urllib.parse
 
     BAD_SPACES = re.compile("(\xc2\xa0|\r)")
     AGENCY_LINE = re.compile(r"^[A-Z\s\.\,\&\-\'\(\)\/]*[A-Z]+[A-Z\s\(\)]*$")
@@ -15,7 +15,7 @@ def run():
     
     new = 0
     
-    print 'Fetching agencies...'
+    print('Fetching agencies...')
     agencies = {}
 
     ml_descs = []
@@ -24,7 +24,7 @@ def run():
     participating = {}
 
     for file in ["Participating_Agencies.pdf", "Non_Participating_Agencies.pdf"]:
-        data = urllib2.urlopen("http://www.regulations.gov/docs/%s" % file)
+        data = urllib.request.urlopen("http://www.regulations.gov/docs/%s" % file)
         pdftotext = subprocess.Popen(["pdftotext", "-layout", "-", "-"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         text = pdftotext.communicate(data.read())
         
@@ -50,16 +50,16 @@ def run():
                     ml_agency = None
                     ml_descs = []
             else:
-                print "Broken line:", line
+                print("Broken line:", line)
 
     # hard-coded SIGAR, because it's messed up in the PDF
     agencies["SIGAR"] = "SPECIAL INSPECTOR GENERAL FOR AFGHANISTAN RECONSTRUCTION"
     participating["SIGAR"] = False
 
-    print 'Saving agencies...'
+    print('Saving agencies...')
 
     stop_words = ['the', 'and', 'of', 'on', 'in', 'for']
-    for agency, name in agencies.items():
+    for agency, name in list(agencies.items()):
         # fix ampersand weirdness
         name = AMPERSAND.sub(" & ", name)
 
@@ -76,6 +76,6 @@ def run():
             safe_update=True
         )
     
-    print 'Iterated over %s agencies.' % (len(agencies))
+    print('Iterated over %s agencies.' % (len(agencies)))
     
     return {'total': len(agencies), 'new': new}

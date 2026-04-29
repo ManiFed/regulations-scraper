@@ -28,7 +28,7 @@ def run(options, args):
     import zipfile
     import sys
 
-    print 'Starting dump...'
+    print('Starting dump...')
     
     query = {'scraped': True, 'deleted': False}
     
@@ -36,7 +36,7 @@ def run(options, args):
         query['docket_id'] = options.docket
     if options.agency:
         query['agency'] = options.agency
-    print query
+    print(query)
     
     db = get_db()
     
@@ -44,12 +44,12 @@ def run(options, args):
     ensure_directory(export_dir)
         
     for agency, agency_docs in itertools.groupby(db.docs.find(query, sort=[('document_id', pymongo.ASCENDING)]), key=lambda d: d['agency']):
-        print 'Starting agency %s...' % agency
+        print('Starting agency %s...' % agency)
         agency_dir = os.path.join(export_dir, agency)
         ensure_directory(agency_dir)
         
         for docket, docket_docs in itertools.groupby(agency_docs, key=lambda d: d['docket_id']):
-            print 'Starting docket %s...' % docket
+            print('Starting docket %s...' % docket)
             zip_path = os.path.join(agency_dir, '%s.zip' % docket)
             
             with zipfile.ZipFile(zip_path, 'a', zipfile.ZIP_DEFLATED, True) as docket_zip:

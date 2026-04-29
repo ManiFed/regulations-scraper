@@ -5,18 +5,18 @@ import os
 import csv
 import time
 import multiprocessing
-from Queue import Empty
+from queue import Empty
 from datetime import datetime
 from collections import namedtuple
 from pymongo import Connection
-import StringIO
+import io
 
 pid = os.getpid()
 
 import_start = time.time()
-print '[%s] Loading trie...' % pid
+print('[%s] Loading trie...' % pid)
 from oxtail.matching import match
-print '[%s] Loaded trie in %s seconds.' % (pid, time.time() - import_start)
+print('[%s] Loaded trie in %s seconds.' % (pid, time.time() - import_start))
 
 F = namedtuple('F', ['csv_column', 'transform'])
 
@@ -52,7 +52,7 @@ DOCS_FIELDS = [
 
 def filter_for_postgres(v):
     if v is None:
-        return '\N'
+        return r'\N'
     
     if isinstance(v, datetime):
         return str(v)
@@ -71,7 +71,7 @@ def process_doc(doc, fields=DOCS_FIELDS):
     if 'views' in doc and doc['views']:
         for view in doc['views']:
             if 'extracted' in view and view['extracted'] == True:
-                for entity_id in match(view['text']).keys():
+                for entity_id in list(match(view['text']).keys()):
                     # hack to deal with documents whose scrapes failed but still got extracted
                     object_id = doc['object_id'] if 'object_id' in doc else view['file'].split('/')[-1].split('.')[0]
                     output['matches'].append([doc['document_id'], object_id, view['type'], 'view', entity_id])
@@ -80,11 +80,11 @@ def process_doc(doc, fields=DOCS_FIELDS):
             if 'views' in attachment and attachment['views']:
                 for view in attachment['views']:
                     if 'extracted' in view and view['extracted'] == True:
-                        for entity_id in match(view['text']).keys():
+                        for entity_id in list(match(view['text']).keys()):
                             output['matches'].append([doc['document_id'], attachment['object_id'], view['type'], 'attachment', entity_id])
     
     # submitter matches
-    for entity_id in match('\n'.join([output['metadata'][7], output['metadata'][8]])).keys():
+    for entity_id in list(match('\n'.join([output['metadata'][7], output['metadata'][8]])).keys()):
         output['submitter_matches'].append([doc['document_id'], entity_id])
     
     return output
@@ -108,7 +108,7 @@ def dump_cursor(c, fields, filename):
 
 # multi-core version and helpers
 def write_worker(done_queue, filename, fields=DOCS_FIELDS):
-    print '[%s] Writer started.' % os.getpid()
+    print('[%s] Writer started.' % os.getpid())
     
     metadata_writer = csv.writer(open(sys.argv[3] + '_meta.csv', 'w'))
     metadata_writer.writerow([f.csv_column for f in fields])
@@ -123,7 +123,7 @@ def write_worker(done_queue, filename, fields=DOCS_FIELDS):
         try:
             doc_data = done_queue.get(timeout=20)
         except Empty:
-            print '[%s] CSV writes complete.' % os.getpid()
+            print('[%s] CSV writes complete.' % os.getpid())
             return
         
         metadata_writer.writerow(doc_data['metadata'])
@@ -133,12 +133,12 @@ def write_worker(done_queue, filename, fields=DOCS_FIELDS):
         done_queue.task_done()
 
 def process_worker(todo_queue, done_queue):
-    print '[%s] Worker started.' % os.getpid()
+    print('[%s] Worker started.' % os.getpid())
     while True:
         try:
             doc = todo_queue.get(timeout=20)
         except Empty:
-            print '[%s] Processing complete.' % os.getpid()
+            print('[%s] Processing complete.' % os.getpid())
             return
         
         doc_data = process_doc(doc)
@@ -183,11 +183,11 @@ if __name__ == '__main__':
         cursor = Connection(host=host)[dbname].docs.find(DOCS_QUERY)
     
     run_start = time.time()
-    print '[%s] Starting analysis...' % pid
+    print('[%s] Starting analysis...' % pid)
     
     if options.multi:
         dump_cursor_multi(cursor, DOCS_FIELDS, prefix, options.multi)
     else:
         dump_cursor(cursor, DOCS_FIELDS, prefix)
     
-    print '[%s] Completed analysis in %s seconds.' % (pid, time.time() - run_start)
+    print('[%s] Completed analysis in %s seconds.' % (pid, time.time() - run_start))

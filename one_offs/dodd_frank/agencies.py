@@ -14,12 +14,12 @@ for agency in db.agencies.find():
 
     row['submitters'] = "; ".join([
         '%s (%s): %s' % (db.entities.find({'_id': item[0]})[0]['aliases'][0], item[0], item[1])
-        for item in sorted(agency['stats']['submitter_entities'].items(), key=lambda i: i[1], reverse=True)
+        for item in sorted(list(agency['stats']['submitter_entities'].items()), key=lambda i: i[1], reverse=True)
     ])
 
     row['mentioned'] = "; ".join([
         '%s (%s): %s' % (db.entities.find({'_id': item[0]})[0]['aliases'][0], item[0], item[1])
-        for item in sorted(agency['stats']['text_entities'].items(), key=lambda i: i[1], reverse=True)
+        for item in sorted(list(agency['stats']['text_entities'].items()), key=lambda i: i[1], reverse=True)
     ])
 
     out.writerow(row)

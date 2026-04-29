@@ -1,6 +1,6 @@
 GEVENT = False
 
-import urllib2, re, json, os, sys, operator, string, urlparse, urllib, cookielib
+import urllib.request, urllib.error, urllib.parse, re, json, os, sys, operator, string, urllib.parse, urllib.request, urllib.parse, urllib.error, http.cookiejar
 from pyquery import PyQuery as pq
 from lxml import etree
 from collections import OrderedDict, defaultdict
@@ -19,11 +19,11 @@ arg_parser.add_option("-s", "--strategy", dest="strategy", action="store", type=
 parser = etree.HTMLParser()
 
 def fix_spaces(text):
-    return re.sub(u"[\s\xa0]+", " ", text)
+    return re.sub("[\s\xa0]+", " ", text)
 
 def parse_current_docket(docket_record):
     # grab the file with the URL mangled slightly to grab 100k records
-    docket_file = urllib2.urlopen(docket_record['url'] + "&ctl00_ctl00_cphContentMain_MainContent_gvCommentListChangePage=1_100000").read()
+    docket_file = urllib.request.urlopen(docket_record['url'] + "&ctl00_ctl00_cphContentMain_MainContent_gvCommentListChangePage=1_100000").read()
     page = pq(etree.fromstring(docket_file, parser))
 
     docket = dict(docket_record)
@@ -31,7 +31,7 @@ def parse_current_docket(docket_record):
     docket['title'] = page('.dyn_wrap h1').text().strip()
     assert docket['title'], 'no title found'
 
-    headers = [item.text().strip() for item in page('.rgMasterTable thead th').items()]
+    headers = [item.text().strip() for item in list(page('.rgMasterTable thead th').items())]
 
     docket['comments'] = []
 
@@ -39,15 +39,15 @@ def parse_current_docket(docket_record):
     if len(page('.rgMasterTable .rgNoRecords')):
         return docket
     
-    for row in page('.rgMasterTable tbody tr').items():
+    for row in list(page('.rgMasterTable tbody tr').items()):
         tds = row.find('td')
-        cell_text = [item.text().strip() for item in tds.items()]
-        cdata = dict(zip(headers, cell_text))
+        cell_text = [item.text().strip() for item in list(tds.items())]
+        cdata = dict(list(zip(headers, cell_text)))
         
         link = pq(tds[-1]).find('a')
 
         doc = {
-            'url': urlparse.urljoin(docket['url'], link.attr('href')),
+            'url': urllib.parse.urljoin(docket['url'], link.attr('href')),
             'details': {},
             'release': [fix_spaces(cdata['Release'])],
             'date': cdata['Date Received'],
@@ -83,7 +83,7 @@ def parse_current_docket(docket_record):
     return docket
 
 def parse_old_docket(docket_record):
-    docket_file = urllib2.urlopen(docket_record['url']).read()
+    docket_file = urllib.request.urlopen(docket_record['url']).read()
     page = pq(etree.fromstring(docket_file, parser))
 
     docket = dict(docket_record)
@@ -98,7 +98,7 @@ def parse_old_docket(docket_record):
 
     docket['comments'] = []
 
-    for row in page('.list-release .row').items():
+    for row in list(page('.list-release .row').items()):
         date = row('.column-date').text().strip()
         if not date:
             # this is an FR document
@@ -116,7 +116,7 @@ def parse_old_docket(docket_record):
                     'Federal Register Citation': label,
                     'Federal Register Number': frnum[0]
                 },
-                'url': urlparse.urljoin(docket_record['url'], link.attr('href')),
+                'url': urllib.parse.urljoin(docket_record['url'], link.attr('href')),
                 'doctype': 'Federal Register Release'
             }
         else:
@@ -129,7 +129,7 @@ def parse_old_docket(docket_record):
             
             doc = {
                 'date': date,
-                'url': urlparse.urljoin(docket_record['url'], link.attr('href')),
+                'url': urllib.parse.urljoin(docket_record['url'], link.attr('href')),
                 'title': re.split(r"<br ?/?>", desc.html().strip())[1].strip() if ll_is_id else link_label,
                 'details': {},
                 'doctype': 'public_submission'
@@ -156,13 +156,13 @@ def parse_ancient_docket(docket_record):
     docket['comments'] = []
 
     while True:
-        page_data = urllib2.urlopen(page_url).read()
+        page_data = urllib.request.urlopen(page_url).read()
         page = pq(etree.fromstring(page_data, parser))
 
         groups = []
         group = []
         first_divider = False
-        for table in page('table').items():
+        for table in list(page('table').items()):
             divider = table.find('font[color*="#808000"]')
             if len(divider) and re.match(r".*-{10,}.*", divider.text()):
                 if not first_divider:
@@ -178,7 +178,7 @@ def parse_ancient_docket(docket_record):
             cells = pq([g[0] for g in group]).find('td')
 
             doc = {
-                'title': fix_spaces(" ".join([item.text() for item in pq([g[0] for g in group[1:]]).find('td b font').items()])),
+                'title': fix_spaces(" ".join([item.text() for item in list(pq([g[0] for g in group[1:]]).find('td b font').items())])),
                 'details': {},
                 'url': None,
             }
@@ -217,13 +217,13 @@ def parse_ancient_docket(docket_record):
                         elif text == "PDF LINK:":
                             link = cells.eq(i + 1).find('a')
                             if len(link):
-                                doc['url'] = urlparse.urljoin(page_url, link.attr('href'))
+                                doc['url'] = urllib.parse.urljoin(page_url, link.attr('href'))
             docket['comments'].append(doc)
 
         # grab the 'next' link
-        next_link = [a for a in page('a[href*=foi]').items() if 'Next' in a.text()]
+        next_link = [a for a in list(page('a[href*=foi]').items()) if 'Next' in a.text()]
         if next_link:
-            next_url = urlparse.urljoin(page_url, next_link[0].attr('href'))
+            next_url = urllib.parse.urljoin(page_url, next_link[0].attr('href'))
             if next_url != page_url:
                 page_url = next_url
             else:
@@ -237,15 +237,15 @@ def parse_sirt_docket(docket_record):
     # okay, this one requires loading a paginated version, then checking a box that says "show all" to get everything...
     # which is arduous and stupid because it's a yucky ASP app.
 
-    cj = cookielib.CookieJar()
-    opener = urllib2.build_opener(urllib2.HTTPCookieProcessor(cj))
+    cj = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
     initial = pq(opener.open(docket_record['url']).read())
 
     error_header = initial("h4")
     if len(error_header) and "sorry" in error_header.text().lower():
         raise ExtractionFailed("This URL doesn't work.")
 
-    formdata = urllib.urlencode((
+    formdata = urllib.parse.urlencode((
             ('__EVENTTARGET', 'ctl00$cphContentMain$GenericWebUserControl$ShowAllCheckBox'),
             ('__EVENTARGUMENT', ''),
             ('__LASTFOCUS', ''),
@@ -275,9 +275,9 @@ def parse_sirt_docket(docket_record):
 
     docket['comments'] = []
 
-    for link in page('.gradient-style tr td a').items():
+    for link in list(page('.gradient-style tr td a').items()):
         doc = {
-            'url': urlparse.urljoin(docket_record['url'], link.attr('href')),
+            'url': urllib.parse.urljoin(docket_record['url'], link.attr('href')),
             'title': fix_spaces(link.text().strip()),
             'details': {},
         }
@@ -298,7 +298,7 @@ def run(options, args):
     if not os.path.exists(docket_dir):
         os.mkdir(docket_dir)
 
-    for i, docket in enumerate(dockets.itervalues()):
+    for i, docket in enumerate(dockets.values()):
         if options.docket and docket['id'] != options.docket:
             continue
 
@@ -306,17 +306,17 @@ def run(options, args):
             continue
 
         if 'url' in docket:
-            print 'Fetching %s...' % docket['id']
-            print i, json.dumps(docket)
+            print('Fetching %s...' % docket['id'])
+            print(i, json.dumps(docket))
             try:
                 fetched = globals()['parse_%s_docket' % docket['strategy']](docket)
             except ExtractionFailed:
-                print "FAILED to scrape docket data for %s" % docket['id']
+                print("FAILED to scrape docket data for %s" % docket['id'])
                 stats['failed'] += 1
                 continue
 
             if options.verbose:
-                print json.dumps(fetched, indent=4)
+                print(json.dumps(fetched, indent=4))
 
             outfile = open(os.path.join(docket_dir, "%s.json" % docket['id']), "wb")
             json.dump(fetched, outfile, indent=4)
@@ -324,8 +324,8 @@ def run(options, args):
 
             stats['fetched'] += 1
         else:
-            print 'Skipping %s.' % docket['id']
+            print('Skipping %s.' % docket['id'])
             stats['skipped'] += 1
 
-    print "Fetched %s dockets; skipped %s dockets; failed on %s dockets." % (stats['fetched'], stats['skipped'], stats['failed'])
+    print("Fetched %s dockets; skipped %s dockets; failed on %s dockets." % (stats['fetched'], stats['skipped'], stats['failed']))
     return stats

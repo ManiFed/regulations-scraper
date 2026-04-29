@@ -2,13 +2,13 @@
 
 from bson.code import Code
 from pymongo.errors import OperationFailure, InvalidDocument
-import subprocess, os, urlparse, json
+import subprocess, os, urllib.parse, json
 from gevent import Timeout
 from regs_models import *
-from exceptions import ExtractionFailed, ChildTimeout
+from .exceptions import ExtractionFailed, ChildTimeout
 import os
 import re
-import cStringIO
+import io
 import time
 import itertools
 import sys
@@ -16,6 +16,7 @@ import regs_common
 import operator
 import zlib
 import settings
+from functools import reduce
 
 def find_views(**params):
     db = Doc._get_db()
@@ -28,12 +29,12 @@ def find_views(**params):
         del params['query']
     
     # create the actual map function
-    conditions = dict([('views.%s' % item[0], item[1]) for item in params.items()])
+    conditions = dict([('views.%s' % item[0], item[1]) for item in list(params.items())])
     conditions.update(query)
     
     results = itertools.chain.from_iterable(
-        itertools.imap(
-            lambda doc: [{'view': View._from_son(view), 'doc': doc['_id']} for view in doc['views'] if all(item[0] in view and view[item[0]] == item[1] for item in params.items())],
+        map(
+            lambda doc: [{'view': View._from_son(view), 'doc': doc['_id']} for view in doc['views'] if all(item[0] in view and view[item[0]] == item[1] for item in list(params.items()))],
             db.docs.find(conditions)
         )
     )
@@ -51,15 +52,15 @@ def find_attachment_views(**params):
         del params['query']
 
     # create the actual map function
-    conditions = dict([('attachments.views.%s' % item[0], item[1]) for item in params.items()])
+    conditions = dict([('attachments.views.%s' % item[0], item[1]) for item in list(params.items())])
     conditions.update(query)
 
     results = itertools.chain.from_iterable(
-        itertools.imap(
+        map(
             lambda doc: reduce(operator.add, [
                 [
                     {'view': View._from_son(view), 'doc': doc['_id'], 'attachment': attachment['object_id']}
-                    for view in attachment['views'] if all(item[0] in view and view[item[0]] == item[1] for item in params.items())
+                    for view in attachment['views'] if all(item[0] in view and view[item[0]] == item[1] for item in list(params.items()))
                 ] for attachment in doc['attachments']
             ] if 'attachments' in doc else [], []),
             db.docs.find(conditions)
@@ -137,7 +138,7 @@ def which(program):
 # the following is from http://stackoverflow.com/questions/92438/stripping-non-printable-characters-from-a-string-in-python
 import unicodedata, re
 
-control_chars = ''.join(map(unichr, range(0,10) + range(11,13) + range(14,32) + range(127,160)))
+control_chars = ''.join(map(chr, list(range(0,10)) + list(range(11,13)) + list(range(14,32)) + list(range(127,160))))
 
 control_char_re = re.compile('[%s]' % re.escape(control_chars))
 
@@ -159,7 +160,7 @@ def binary_extractor(binary, error=None, append=[], output_type="text"):
             output, run_error = interpreter.communicate('')
             timeout.cancel()
         except ChildTimeout:
-            print 'killing %s' % filename
+            print('killing %s' % filename)
             interpreter.kill()
             raise
         
@@ -257,7 +258,7 @@ def pdf_ocr(filename):
         cleanup()
         raise ExtractionFailed("Converted tiffs not found.")
     
-    out = cStringIO.StringIO()
+    out = io.StringIO()
     for tiff in tiffs:
         tiff_base = tiff.split('.')[0]
         ocr = subprocess.Popen(['tesseract', tiff, tiff_base], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
